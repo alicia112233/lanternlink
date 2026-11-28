@@ -9,29 +9,29 @@ const day = params.get('day');
 if (day !== null) document.cookie = `mockday=${encodeURIComponent(day)}; path=/`;
 
 const cookie = (name: string) =>
-  document.cookie
-    .split('; ')
-    .find((c) => c.startsWith(`${name}=`))
-    ?.split('=')[1];
+    document.cookie
+        .split('; ')
+        .find((c) => c.startsWith(`${name}=`))
+        ?.split('=')[1];
 
 const user = cookie('mockuser');
 const d = cookie('mockday');
 
 export const context = {
-  username: user ? decodeURIComponent(user) : undefined,
-  postData: d ? { day: Number(d) } : undefined,
+    username: user ? decodeURIComponent(user) : undefined,
+    postData: d ? { day: Number(d) } : undefined,
 };
 
 export const requestExpandedMode = (_e: unknown, entry: string) => {
-  location.href = `${entry}.html${location.search}`;
+    location.href = `${entry}.html${location.search}`;
 };
 
 export const showToast = (text: string) => {
-  const el = document.createElement('div');
-  el.textContent = text;
-  el.className = 'll-toast ll-card px-4 py-2 text-sm';
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 2500);
+    const el = document.createElement('div');
+    el.textContent = text;
+    el.className = 'll-toast ll-card px-4 py-2 text-sm';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
 };
 
 export const showLoginPrompt = () => showToast('(local preview) login prompt');

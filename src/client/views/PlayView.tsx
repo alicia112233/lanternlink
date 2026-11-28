@@ -115,7 +115,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
             ✨ <b>{me.newSince}</b> new stranger{me.newSince === 1 ? '' : 's'} completed your lantern while you were away!
           </div>
         )}
-        <div className={`ll-board-wrap mx-auto w-full max-w-[420px] ${shown ? 'll-lifted' : ''}`}>
+        <div className={`ll-board-wrap mx-auto w-full max-w-105 ${shown ? 'll-lifted' : ''}`}>
           <Board
             board={board}
             path={shown?.a.path ?? me.path}
@@ -129,7 +129,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
         <div className="ll-card p-4 flex flex-col gap-3 ll-fade-in" style={{ animationDelay: revealKey ? '1.6s' : '0s' }}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-xs uppercase tracking-wider text-[var(--muted)]">
+              <div className="text-xs uppercase tracking-wider text-(--muted)">
                 {shown?.golden ? '✨ Golden lantern' : 'Lantern lit'}
               </div>
               <div className="ll-title text-lg font-bold leading-snug">
@@ -137,35 +137,35 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
                   <>Completed by {shown?.b.name}</>
                 ) : shown?.a.rescue ? (
                   <>
-                    You rescued <span className="text-[var(--glow)]">u/{shown.b.name}</span>
+                    You rescued <span className="text-(--glow)">u/{shown.b.name}</span>
                   </>
                 ) : shown?.b.rescue ? (
                   <>
-                    Rescued by <span className="text-[var(--glow)]">u/{shown.b.name}</span>
+                    Rescued by <span className="text-(--glow)">u/{shown.b.name}</span>
                   </>
                 ) : shown ? (
                   <>
-                    Completed with <span className="text-[var(--glow)]">u/{shown.b.name}</span>
+                    Completed with <span className="text-(--glow)">u/{shown.b.name}</span>
                   </>
                 ) : (
                   'Waiting for a stranger…'
                 )}
               </div>
               {keeper && (
-                <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">
+                <p className="text-xs text-(--muted) mt-1 leading-relaxed">
                   No stranger has drawn a matching half yet, so the Keeper lit it for now. Your half stays open:
                   every Redditor who fits it adds to your count.
                 </p>
               )}
               {matchedNow !== null && matchedNow > 0 && (
-                <p className="text-xs text-[var(--glow)] mt-1">
+                <p className="text-xs text-(--glow) mt-1">
                   You connected with {matchedNow} stranger{matchedNow === 1 ? '' : 's'} instantly!
                 </p>
               )}
             </div>
             <div className="text-right shrink-0">
               <div className="text-3xl font-black leading-none">{me.compat}</div>
-              <div className="text-[0.68rem] text-[var(--muted)]">stranger{me.compat === 1 ? '' : 's'} fit</div>
+              <div className="text-[0.68rem] text-(--muted)">stranger{me.compat === 1 ? '' : 's'} fit</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -176,8 +176,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
             {me.streak > 0 && <span className="ll-chip">🔥 {me.streak} day streak</span>}
           </div>
           {mine && (
-            <p className="text-xs text-[var(--muted)]">
-              Your half had <b className="text-[var(--ink)]">{possible}{mine.exhaustive ? '' : '+'}</b> possible partner
+            <p className="text-xs text-(--muted)">
+              Your half had <b className="text-(--ink)">{possible}{mine.exhaustive ? '' : '+'}</b> possible partner
               shape{possible === 1 ? '' : 's'}:{' '}
               {possible <= 3 ? 'a daring, rare half.' : possible <= 30 ? 'a balanced half.' : 'a very versatile half.'}
             </p>
@@ -198,7 +198,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
           </div>
           <div className="min-w-0 flex-1">
             <div className="font-bold text-sm">Rescue a lonely lantern</div>
-            <p className="text-xs text-[var(--muted)] leading-snug">
+            <p className="text-xs text-(--muted) leading-snug">
               Some strangers’ halves have no partner yet. Draw the missing half for one of them.
             </p>
           </div>
@@ -213,7 +213,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
 
         {(others.length > 0 || selected) && (
           <div className="ll-card p-3">
-            <div className="text-xs uppercase tracking-wider text-[var(--muted)] mb-2 px-1">
+            <div className="text-xs uppercase tracking-wider text-(--muted) mb-2 px-1">
               Your lanterns: tap to view
             </div>
             <div className="flex gap-3 overflow-x-auto pb-1 ll-scroll">
@@ -229,7 +229,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
                   }}
                 >
                   <Lantern cols={board.cols} a={l.a.path} b={l.b.path} golden={l.golden} seed={l.id} size={40} />
-                  <span className="text-[0.65rem] text-[var(--muted)] max-w-[72px] truncate">
+                  <span className="text-[0.65rem] text-(--muted) max-w-18 truncate">
                     {l.b.keeper ? 'Keeper' : `${l.a.rescue || l.b.rescue ? '🛟 ' : ''}u/${l.b.name}`}
                   </span>
                 </button>
@@ -246,11 +246,11 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   const warn = used > puzzle.budget - 2;
   return (
     <div className="flex flex-col gap-3">
-      <div className="text-center text-sm text-[var(--muted)] px-2">
-        Drag a string from <b className="text-[var(--ink)]">A</b> to <b className="text-[var(--ink)]">B</b>. Trap every
+      <div className="text-center text-sm text-(--muted) px-2">
+        Drag a string from <b className="text-(--ink)">A</b> to <b className="text-(--ink)">B</b>. Trap every
         firefly, keep the {theme.thornName}s {theme.thornEmoji} out, and leave room for a stranger’s half.
       </div>
-      <div className="mx-auto w-full max-w-[420px]">
+      <div className="mx-auto w-full max-w-105">
         <Board
           board={board}
           path={path}
@@ -261,8 +261,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
 
       <div className="ll-card p-3 flex flex-col gap-2.5">
         <div className="flex items-center gap-3">
-          <div className="text-xs text-[var(--muted)] w-24 shrink-0">
-            String <b className="text-[var(--ink)]">{used}</b>/{puzzle.budget}
+          <div className="text-xs text-(--muted) w-24 shrink-0">
+            String <b className="text-(--ink)">{used}</b>/{puzzle.budget}
           </div>
           <div className={`ll-meter flex-1 ${warn ? 'll-meter-warn' : ''}`}>
             <span style={{ width: `${(used / puzzle.budget) * 100}%` }} />
@@ -271,7 +271,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
 
         <div className="min-h-[2.6rem] text-sm text-center flex items-center justify-center" aria-live="polite">
           {!finished ? (
-            <span className="text-[var(--muted)]">
+            <span className="text-(--muted)">
               {used === 0 ? 'Start at A. Tap or drag between the dots.' : 'Keep going until you reach B.'}
             </span>
           ) : impossible ? (
@@ -281,8 +281,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
           ) : analysis ? (
             <span>
               ✓ A stranger <i>could</i> complete this.{' '}
-              <span className="text-[var(--muted)]">How rare is it? You’ll find out when you lock it in.</span>
-              <button className="ml-2 underline text-[var(--muted)] text-xs" onClick={() => setPeek((v) => !v)}>
+              <span className="text-(--muted)">How rare is it? You’ll find out when you lock it in.</span>
+              <button className="ml-2 underline text-(--muted) text-xs" onClick={() => setPeek((v) => !v)}>
                 {peek ? 'hide hint' : 'show one partner'}
               </button>
             </span>
@@ -316,8 +316,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
           </button>
         </div>
       </div>
-      <p className="text-center text-xs text-[var(--muted)] px-4">
-        {theme.weekday}: <b className="text-[var(--ink)]">{theme.name}</b>. {theme.rule}. You get one half per puzzle.
+      <p className="text-center text-xs text-(--muted) px-4">
+        {theme.weekday}: <b className="text-(--ink)">{theme.name}</b>. {theme.rule}. You get one half per puzzle.
       </p>
     </div>
   );

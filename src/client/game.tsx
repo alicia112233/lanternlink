@@ -63,14 +63,14 @@ export const App = () => {
   return (
     <div className="ll-root h-full" style={style}>
       <Sky seed={state?.day ?? 3} />
-      <div className="relative z-10 h-full flex flex-col max-w-[520px] mx-auto">
+      <div className="relative z-10 h-full flex flex-col max-w-130 mx-auto">
         <header className="px-4 pt-3 pb-2 flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <h1 className="ll-title text-xl font-bold leading-none">
               🏮 Lantern<span className="ll-shimmer">Link</span>
             </h1>
             {state && (
-              <div className="text-[0.7rem] text-[var(--muted)] mt-1 truncate">
+              <div className="text-[0.7rem] text-(--muted) mt-1 truncate">
                 #{state.day} · {theme.name} · {formatDay(state.day)}
                 {state.day !== state.today && ' · past puzzle'}
               </div>
@@ -111,13 +111,13 @@ export const App = () => {
           {error ? (
             <div className="ll-card p-6 text-center flex flex-col gap-3 mt-8">
               <div className="text-3xl">🌫️</div>
-              <p className="text-sm text-[var(--muted)]">{error}</p>
+              <p className="text-sm text-(--muted)">{error}</p>
               <button className="ll-btn ll-btn-primary py-2 px-4 mx-auto" onClick={load}>
                 Try again
               </button>
             </div>
           ) : !state || !board ? (
-            <div className="flex flex-col items-center justify-center gap-3 mt-24 text-[var(--muted)] text-sm">
+            <div className="flex flex-col items-center justify-center gap-3 mt-24 text-(--muted) text-sm">
               <div className="text-4xl ll-float">🏮</div>
               Lighting the lanterns…
             </div>

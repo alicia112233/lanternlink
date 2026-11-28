@@ -14,29 +14,29 @@ export const MeView = ({ state }: { state: StateResponse }) => {
         <div className="ll-card p-3 text-center">
           <div className="text-2xl">🔥</div>
           <div className="text-2xl font-black">{me.streak}</div>
-          <div className="text-[0.65rem] text-[var(--muted)]">day streak</div>
+          <div className="text-[0.65rem] text-(--muted)">day streak</div>
         </div>
         <div className="ll-card p-3 text-center">
           <div className="text-2xl">🏆</div>
           <div className="text-2xl font-black">{me.bestStreak}</div>
-          <div className="text-[0.65rem] text-[var(--muted)]">best streak</div>
+          <div className="text-[0.65rem] text-(--muted)">best streak</div>
         </div>
         <div className="ll-card p-3 text-center">
           <div className="text-2xl">🏮</div>
           <div className="text-2xl font-black">{me.totalLanterns}</div>
-          <div className="text-[0.65rem] text-[var(--muted)]">lanterns lit</div>
+          <div className="text-[0.65rem] text-(--muted)">lanterns lit</div>
         </div>
         <div className="ll-card p-3 text-center">
           <div className="text-2xl">🛟</div>
           <div className="text-2xl font-black">{me.rescuesTotal}</div>
-          <div className="text-[0.65rem] text-[var(--muted)]">rescued</div>
+          <div className="text-[0.65rem] text-(--muted)">rescued</div>
         </div>
       </div>
 
       <div className="ll-card p-3">
-        <div className="text-xs uppercase tracking-wider text-[var(--muted)] mb-2">Lantern album</div>
+        <div className="text-xs uppercase tracking-wider text-(--muted) mb-2">Lantern album</div>
         {me.album.length === 0 ? (
-          <p className="text-sm text-[var(--muted)]">
+          <p className="text-sm text-(--muted)">
             {state.username
               ? 'Your lanterns will be collected here, one per day.'
               : 'Log in and light a lantern to start your album.'}
@@ -50,10 +50,10 @@ export const MeView = ({ state }: { state: StateResponse }) => {
                   {e.partner ? (
                     <Lantern cols={e.puzzle.w + 1} a={e.path} b={e.partner} golden={e.golden} seed={`${e.day}`} size={44} />
                   ) : (
-                    <div className="h-[50px] flex items-center text-2xl">🌙</div>
+                    <div className="h-12.5 flex items-center text-2xl">🌙</div>
                   )}
                   <div className="text-[0.7rem] font-bold leading-tight">#{e.day}</div>
-                  <div className="text-[0.62rem] text-[var(--muted)] leading-tight">{t.name}</div>
+                  <div className="text-[0.62rem] text-(--muted) leading-tight">{t.name}</div>
                   <div className="text-[0.62rem] leading-tight">
                     {e.compat} fit · {RARITY_LABEL[rarityOf(e.compat)]}
                   </div>
@@ -65,7 +65,7 @@ export const MeView = ({ state }: { state: StateResponse }) => {
       </div>
 
       <div className="ll-card p-3">
-        <div className="text-xs uppercase tracking-wider text-[var(--muted)] mb-2">This week’s skies</div>
+        <div className="text-xs uppercase tracking-wider text-(--muted) mb-2">This week’s skies</div>
         <ul className="flex flex-col gap-1.5">
           {WEEK.map((id) => {
             const t = THEMES[id];
@@ -79,19 +79,19 @@ export const MeView = ({ state }: { state: StateResponse }) => {
                   className="w-3 h-3 rounded-full shrink-0"
                   style={{ background: t.glow, boxShadow: `0 0 8px ${t.glow}` }}
                 />
-                <span className="w-9 shrink-0 text-[var(--muted)] text-xs">{t.weekday.slice(0, 3)}</span>
+                <span className="w-9 shrink-0 text-(--muted) text-xs">{t.weekday.slice(0, 3)}</span>
                 <span className="min-w-0 flex flex-col">
                   <span className="text-sm font-semibold leading-tight">
                     {t.name}
-                    {isToday && <span className="ml-2 text-[0.65rem] text-[var(--glow)]">TODAY</span>}
+                    {isToday && <span className="ml-2 text-[0.65rem] text-(--glow)">TODAY</span>}
                   </span>
-                  <span className="text-[0.7rem] text-[var(--muted)] leading-tight">{t.rule}</span>
+                  <span className="text-[0.7rem] text-(--muted) leading-tight">{t.rule}</span>
                 </span>
               </li>
             );
           })}
         </ul>
-        <p className="text-[0.65rem] text-[var(--muted)] mt-2">
+        <p className="text-[0.65rem] text-(--muted) mt-2">
           A new puzzle is posted every day at midnight UTC ({dateOfDay(state.today + 1).toUTCString().slice(0, 11)}{' '}
           is next).
         </p>

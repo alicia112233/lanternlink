@@ -82,11 +82,11 @@ export const Splash = () => {
           <h1 className="ll-title text-[1.7rem] leading-tight font-bold">
             Lantern<span className="ll-shimmer">Link</span>
           </h1>
-          <p className="text-[0.8rem] text-[var(--muted)]">A puzzle that takes two strangers to complete.</p>
+          <p className="text-[0.8rem] text-(--muted)">A puzzle that takes two strangers to complete.</p>
         </div>
 
         <div className="flex-1 min-h-0 flex items-center justify-center">
-          <div className="h-full max-h-[260px] aspect-square max-w-full">
+          <div className="h-full max-h-65 aspect-square max-w-full">
             <Board
               board={board}
               path={me?.submitted && me.path ? me.path : [puzzle.a]}
@@ -98,17 +98,17 @@ export const Splash = () => {
           </div>
         </div>
 
-        <div className="text-center text-[0.8rem] text-[var(--muted)] min-h-[1.2rem]">
+        <div className="text-center text-[0.8rem] text-(--muted) min-h-[1.2rem]">
           {me?.submitted ? (
             <span>
-              Your half fits <b className="text-[var(--ink)]">{me.compat}</b> stranger{me.compat === 1 ? '' : 's'} ·{' '}
+              Your half fits <b className="text-(--ink)">{me.compat}</b> stranger{me.compat === 1 ? '' : 's'} ·{' '}
               {RARITY_LABEL[me.rarity]}
-              {me.newSince > 0 && <b className="text-[var(--glow)]"> · +{me.newSince} new!</b>}
+              {me.newSince > 0 && <b className="text-(--glow)"> · +{me.newSince} new!</b>}
             </span>
           ) : state ? (
             <span>
-              🏮 <b className="text-[var(--ink)]">{state.stats.lanterns}</b> lanterns lit by{' '}
-              <b className="text-[var(--ink)]">{state.stats.players}</b> Redditors today
+              🏮 <b className="text-(--ink)">{state.stats.lanterns}</b> lanterns lit by{' '}
+              <b className="text-(--ink)">{state.stats.players}</b> Redditors today
             </span>
           ) : (
             <span>{theme.blurb}</span>

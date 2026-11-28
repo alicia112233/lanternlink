@@ -72,7 +72,7 @@ export const HowTo = ({ onClose }: { onClose: () => void }) => {
       <div className="ll-card ll-pop w-full max-w-sm p-5 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <span className="ll-chip">How to play · {i + 1}/{STEPS.length}</span>
-          <button className="text-[var(--muted)] text-sm px-2" onClick={onClose} aria-label="Close tutorial">
+          <button className="text-(--muted) text-sm px-2" onClick={onClose} aria-label="Close tutorial">
             Skip
           </button>
         </div>
@@ -90,7 +90,7 @@ export const HowTo = ({ onClose }: { onClose: () => void }) => {
         <h2 id="howto-title" className="ll-title text-xl font-bold text-center">
           {step.title}
         </h2>
-        <p className="text-sm text-[var(--muted)] text-center leading-relaxed min-h-[4.5rem]">{step.body}</p>
+        <p className="text-sm text-(--muted) text-center leading-relaxed min-h-18">{step.body}</p>
         <div className="flex gap-2 justify-center" aria-hidden="true">
           {STEPS.map((_, k) => (
             <span

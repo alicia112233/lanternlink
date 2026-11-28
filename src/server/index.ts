@@ -10,7 +10,7 @@ app.route('/api', api);
 app.route('/internal', internal);
 
 serve({
-  fetch: app.fetch,
-  createServer,
-  port: getServerPort(),
+    fetch: app.fetch,
+    createServer,
+    port: getServerPort(),
 });

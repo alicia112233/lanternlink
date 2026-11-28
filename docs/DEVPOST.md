@@ -1,12 +1,8 @@
-# LanternLink: Devpost form, field by field
-
-Copy each section into the matching field on the Devpost "Project details" page.
+# LanternLink
 
 ---
 
 ## 1. Project Story → "About the project"
-
-Paste everything between the two lines below.
 
 ---
 
@@ -28,6 +24,7 @@ Every day the app posts a new map with fireflies ✦, thorns, and two glowing an
 Your score isn't speed, it's **compatibility**. Draw a versatile half that fits dozens of strangers (🌟 Master Connector), or a daring one that fits exactly one (💎 Rare Connection).
 
 Around that core:
+
 - **Automatic daily content.** A scheduler posts a freshly generated puzzle at midnight UTC and comments yesterday's festival recap.
 - **Seven weekday themes**, each bending the rules: cracked ice you can't draw on, dense forests, tight budgets, far-apart anchors, an optional ✨ golden firefly, and a Sunday mega-map.
 - **Streaks, a lantern album, rescues**, and a one-tap **share to comments** that posts a text-art picture of your half to start strategy talk in the thread.
@@ -45,7 +42,9 @@ LanternLink runs entirely inside a Reddit post on **Devvit Web**:
 
 **Deciding what's inside a lantern.** We use ray-casting parity. From the centre of each special cell \\(c\\), cast a ray to the right; every vertical string segment it crosses flips a bit. A half \\(h\\) gets a bitmask \\(m(h)\\), and because parity is just XOR, a lantern built from halves \\(h_1\\) and \\(h_2\\) has
 
-$$m(h_1 \cup h_2) = m(h_1) \oplus m(h_2).$$
+$$
+m(h_1 \cup h_2) = m(h_1) \oplus m(h_2).
+$$
 
 The lantern is valid exactly when \\(m(h_1) \oplus m(h_2) = F\\), where \\(F\\) has a 1 for every firefly and a 0 for every thorn. So for any half, its only possible partners are the ones whose mask equals \\(m(h_1) \oplus F\\).
 
@@ -98,15 +97,13 @@ procedural-generation
 
 ## 3. "Try it out" links
 
-Add at least the first one. Judges need a link where they can play.
+| Link                         | Where to get it                                                                                                                                                                                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Playable demo post** | Run `npm run dev`, open the playtest URL it prints (`https://www.reddit.com/r/lanternlink_dev/?playtest=lanternlink`), open the LanternLink post, and copy that post's URL. Reddit only lets an unpublished app run on small subreddits (under 200 members), so this is the right place for judges to play. Make sure the subreddit is **public**. |
+| **App page**           | `https://developers.reddit.com/apps/lanternlink` (exists after `npm run deploy` uploads the app)                                                                                                                                                                                                                                                         |
+| **Source code**        | [github.com/alicia112233/lanternlink](https://github.com/alicia112233/lanternlink)                                                                                                                                                                                                                                                                            |
 
-| Link | Where to get it |
-|---|---|
-| **Playable demo post** | Run `npm run dev`, open the playtest URL it prints (`https://www.reddit.com/r/<your-dev-subreddit>/?playtest=lanternlink`), open the LanternLink post, and copy that post's URL. Reddit only lets an unpublished app run on small subreddits (under 200 members), so this is the right place for judges to play. Make sure the subreddit is **public**. |
-| **App page** | `https://developers.reddit.com/apps/lanternlink` (exists after `npm run deploy` uploads the app) |
-| **Source code** (optional) | Push the project to a GitHub repo and add its link. |
-
-Before sharing the demo post, use the post's **⋯ menu → "LanternLink: add demo wanderers"** so judges have halves to match and rescue.
+Before sharing the demo post, use the post's **⋯ menu → "LanternLink: add demo wanderers"**.
 
 ---
 
@@ -114,14 +111,14 @@ Before sharing the demo post, use the post's **⋯ menu → "LanternLink: add de
 
 Upload these six files from `docs/gallery/`, in this order (each is 1500×1000, a 3:2 ratio). Suggested captions:
 
-| File | Caption |
-|---|---|
-| `1-hero.png` | LanternLink: a daily puzzle that takes two strangers to complete |
-| `2-how-it-plays.png` | Draw half a lantern, commit blind, and a stranger's half closes it |
-| `3-rescue.png` | Rescue a lonely lantern: draw the exact half a stranger is missing |
-| `4-festival.png` | Every lantern floats into the subreddit's daily festival |
-| `5-daily-themes.png` | Seven weekday themes, each with its own twist |
-| `6-built-for-reddit.png` | Lives in the feed, with an automatic daily post and recap comment |
+| File                       | Caption                                                            |
+| -------------------------- | ------------------------------------------------------------------ |
+| `1-hero.png`             | LanternLink: a daily puzzle that takes two strangers to complete   |
+| `2-how-it-plays.png`     | Draw half a lantern, commit blind, and a stranger's half closes it |
+| `3-rescue.png`           | Rescue a lonely lantern: draw the exact half a stranger is missing |
+| `4-festival.png`         | Every lantern floats into the subreddit's daily festival           |
+| `5-daily-themes.png`     | Seven weekday themes, each with its own twist                      |
+| `6-built-for-reddit.png` | Lives in the feed, with an automatic daily post and recap comment  |
 
 The screenshots come from the local preview with demo players, which are labelled "(demo)" in the game. The recap comment in image 6 is an example of the comment format.
 
@@ -131,14 +128,14 @@ The screenshots come from the local preview with demo players, which are labelle
 
 Devpost embeds a YouTube, Vimeo or Youku link. Record your phone screen (or desktop with the browser at phone width) while playing on your playtest subreddit. Aim for **60–90 seconds**:
 
-| Time | Show | Say / caption |
-|---|---|---|
-| 0:00–0:08 | The post in the subreddit feed (launch screen) | "LanternLink: a daily puzzle that takes two strangers to complete." |
-| 0:08–0:20 | Tap **Light a lantern**, flick through the tutorial | "You draw half a lantern. Somewhere on Reddit, a stranger draws the other half." |
-| 0:20–0:35 | Drag a string from A to B; show "✓ could complete" | "Trap every firefly, keep thorns out. You don't learn how rare your half is until you commit." |
-| 0:35–0:45 | **Lock in**: stranger's half draws in, lantern lights, counts appear | "Every stranger whose half fits yours lights a lantern with you." |
-| 0:45–1:00 | **Rescue**: wrong attempt ("1 wasp is trapped"), then the right one glowing | "Then rescue a lonely stranger by drawing exactly the half they're missing." |
-| 1:00–1:10 | **Festival** tab, then **Share to comments** and the comment in the thread | "Every lantern joins the subreddit's festival." |
-| 1:10–1:20 | **My lanterns** tab (streak, weekly themes) | "A new sky every day, posted automatically, with a recap every night." |
+| Time       | Show                                                                                   | Say / caption                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 0:00–0:08 | The post in the subreddit feed (launch screen)                                         | "LanternLink: a daily puzzle that takes two strangers to complete."                            |
+| 0:08–0:20 | Tap **Light a lantern**, flick through the tutorial                              | "You draw half a lantern. Somewhere on Reddit, a stranger draws the other half."               |
+| 0:20–0:35 | Drag a string from A to B; show "✓ could complete"                                    | "Trap every firefly, keep thorns out. You don't learn how rare your half is until you commit." |
+| 0:35–0:45 | **Lock in**: stranger's half draws in, lantern lights, counts appear             | "Every stranger whose half fits yours lights a lantern with you."                              |
+| 0:45–1:00 | **Rescue**: wrong attempt ("1 wasp is trapped"), then the right one glowing      | "Then rescue a lonely stranger by drawing exactly the half they're missing."                   |
+| 1:00–1:10 | **Festival** tab, then **Share to comments** and the comment in the thread | "Every lantern joins the subreddit's festival."                                                |
+| 1:10–1:20 | **My lanterns** tab (streak, weekly themes)                                      | "A new sky every day, posted automatically, with a recap every night."                         |
 
 Upload it as **Public** or **Unlisted** on YouTube, then paste the link into the form.

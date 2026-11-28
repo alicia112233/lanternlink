@@ -7,7 +7,7 @@ const Tile = ({ icon, value, label }: { icon: string; value: number; label: stri
   <div className="ll-card px-2 py-2.5 text-center">
     <div className="text-lg leading-none">{icon}</div>
     <div className="text-xl font-black mt-1">{value}</div>
-    <div className="text-[0.65rem] text-[var(--muted)] leading-tight">{label}</div>
+    <div className="text-[0.65rem] text-(--muted) leading-tight">{label}</div>
   </div>
 );
 
@@ -33,7 +33,7 @@ export const FestivalView = ({ state, onPlay }: { state: StateResponse; onPlay: 
         <Tile icon="🛟" value={stats.rescues} label="rescued" />
       </div>
       {stats.golden > 0 && (
-        <div className="text-center text-xs text-[var(--glow)] -mt-1">✨ {stats.golden} golden lantern{stats.golden === 1 ? '' : 's'} lit today</div>
+        <div className="text-center text-xs text-(--glow) -mt-1">✨ {stats.golden} golden lantern{stats.golden === 1 ? '' : 's'} lit today</div>
       )}
 
       <div className="ll-card relative overflow-hidden" style={{ height: `${Math.min(rows * 76 + 40, 440)}px` }}>
@@ -47,7 +47,7 @@ export const FestivalView = ({ state, onPlay }: { state: StateResponse; onPlay: 
         {festival.length === 0 ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="text-4xl">🌙</div>
-            <p className="text-sm text-[var(--muted)]">
+            <p className="text-sm text-(--muted)">
               The sky is still dark. Light the first lantern of the day and it will float up here for everyone to see.
             </p>
             <button className="ll-btn ll-btn-primary px-5 py-2 text-sm" onClick={onPlay}>
@@ -87,7 +87,7 @@ export const FestivalView = ({ state, onPlay }: { state: StateResponse; onPlay: 
               {picked.b.rescue && " 🛟"}
               {picked.golden && " ✨"}
             </span>
-            <button className="text-[var(--muted)] px-1" onClick={() => setPicked(null)} aria-label="Close">
+            <button className="text-(--muted) px-1" onClick={() => setPicked(null)} aria-label="Close">
               ✕
             </button>
           </div>
@@ -96,15 +96,15 @@ export const FestivalView = ({ state, onPlay }: { state: StateResponse; onPlay: 
 
       <div className="grid grid-cols-2 gap-2">
         <div className="ll-card p-3">
-          <div className="text-xs uppercase tracking-wider text-[var(--muted)] mb-2">🌟 Master connectors</div>
+          <div className="text-xs uppercase tracking-wider text-(--muted) mb-2">🌟 Master connectors</div>
           {leaders.length === 0 ? (
-            <p className="text-xs text-[var(--muted)]">Nobody yet.</p>
+            <p className="text-xs text-(--muted)">Nobody yet.</p>
           ) : (
             <ol className="flex flex-col gap-1.5">
               {leaders.map((l, i) => (
                 <li key={`${l.name}-${i}`} className="flex items-center justify-between text-sm gap-2">
                   <span className="truncate">
-                    <span className="text-[var(--muted)] mr-1">{i + 1}.</span>u/{l.name}
+                    <span className="text-(--muted) mr-1">{i + 1}.</span>u/{l.name}
                   </span>
                   <b className="shrink-0">{l.compat}</b>
                 </li>
@@ -113,9 +113,9 @@ export const FestivalView = ({ state, onPlay }: { state: StateResponse; onPlay: 
           )}
         </div>
         <div className="ll-card p-3">
-          <div className="text-xs uppercase tracking-wider text-[var(--muted)] mb-2">💎 Rare connections</div>
+          <div className="text-xs uppercase tracking-wider text-(--muted) mb-2">💎 Rare connections</div>
           {rare.length === 0 ? (
-            <p className="text-xs text-[var(--muted)]">No half has exactly one match yet.</p>
+            <p className="text-xs text-(--muted)">No half has exactly one match yet.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {rare.map((l, i) => (
@@ -127,7 +127,7 @@ export const FestivalView = ({ state, onPlay }: { state: StateResponse; onPlay: 
           )}
         </div>
       </div>
-      <p className="text-center text-xs text-[var(--muted)] px-6">
+      <p className="text-center text-xs text-(--muted) px-6">
         Every pair of halves that fits becomes a lantern. A recap of today’s festival is posted in the comments after
         midnight UTC.
       </p>

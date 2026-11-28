@@ -114,7 +114,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center gap-3 mt-20 text-sm text-[var(--muted)]">
+      <div className="flex flex-col items-center gap-3 mt-20 text-sm text-(--muted)">
         <div className="text-4xl ll-float">🛟</div>
         Looking for a lonely lantern…
       </div>
@@ -125,7 +125,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
     return (
       <div className="ll-card p-6 mt-6 flex flex-col items-center gap-3 text-center ll-fade-in">
         <div className="text-4xl">{left === 0 ? '🌙' : '🎉'}</div>
-        <p className="text-sm text-[var(--muted)]">
+        <p className="text-sm text-(--muted)">
           {left === 0
             ? 'You have rescued all the lanterns you can today. Thank you, lamplighter!'
             : error ?? 'Every half has found a partner right now. Check back later as more Redditors play.'}
@@ -150,7 +150,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
         <div className="ll-title text-lg font-bold leading-snug">
           {done ? (
             <>
-              You rescued <span className="text-[var(--glow)]">u/{done.name}</span>’s lantern!
+              You rescued <span className="text-(--glow)">u/{done.name}</span>’s lantern!
             </>
           ) : (
             <>
@@ -159,7 +159,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
           )}
         </div>
         {!done && (
-          <p className="text-xs text-[var(--muted)] mt-1">
+          <p className="text-xs text-(--muted) mt-1">
             {target.compat === 0
               ? 'Nobody has matched this half yet. Their string is fixed in blue: draw yours from A to B to close the lantern.'
               : `Their string is fixed in blue. ${target.compat} stranger${target.compat === 1 ? '' : 's'} already fit it. Can you?`}
@@ -167,7 +167,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
         )}
       </div>
 
-      <div className={`ll-board-wrap mx-auto w-full max-w-[420px] ${done ? 'll-lifted' : ''}`}>
+      <div className={`ll-board-wrap mx-auto w-full max-w-105 ${done ? 'll-lifted' : ''}`}>
         <Board
           board={board}
           path={path}
@@ -200,8 +200,8 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
       ) : (
         <div className="ll-card p-3 flex flex-col gap-2.5">
           <div className="flex items-center gap-3">
-            <div className="text-xs text-[var(--muted)] w-24 shrink-0">
-              String <b className="text-[var(--ink)]">{used}</b>/{puzzle.budget}
+            <div className="text-xs text-(--muted) w-24 shrink-0">
+              String <b className="text-(--ink)">{used}</b>/{puzzle.budget}
             </div>
             <div className={`ll-meter flex-1 ${used > puzzle.budget - 2 ? 'll-meter-warn' : ''}`}>
               <span style={{ width: `${(used / puzzle.budget) * 100}%` }} />
@@ -209,9 +209,9 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
           </div>
           <div className="min-h-[2.4rem] text-sm text-center flex items-center justify-center" aria-live="polite">
             {!finished ? (
-              <span className="text-[var(--muted)]">You can’t cross their string. Meet it only at A and B.</span>
+              <span className="text-(--muted)">You can’t cross their string. Meet it only at A and B.</span>
             ) : check?.ok ? (
-              <span className="text-[var(--glow)] font-semibold">It glows! Send it up for them.</span>
+              <span className="text-(--glow) font-semibold">It glows! Send it up for them.</span>
             ) : check ? (
               <span className="text-[#ffb3a1]">
                 Not yet:{' '}
