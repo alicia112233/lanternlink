@@ -1,0 +1,411 @@
+@import 'tailwindcss';
+
+:root {
+  --sky-a: #0b1026;
+  --sky-b: #1d2a55;
+  --glow: #ffd36b;
+  --ink: #f6f1e7;
+  --muted: #b9b6d3;
+  --card: rgba(18, 20, 44, 0.72);
+  --line: rgba(255, 255, 255, 0.1);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--sky-a);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+.ll-title {
+  font-family: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  letter-spacing: 0.01em;
+}
+
+.ll-root {
+  position: relative;
+  min-height: 100%;
+  background:
+    radial-gradient(120% 70% at 50% 110%, color-mix(in srgb, var(--glow) 22%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--sky-a) 0%, var(--sky-b) 100%);
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- sky */
+
+.ll-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ll-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.25;
+  animation: ll-twinkle ease-in-out infinite;
+}
+@keyframes ll-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+.ll-mote {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff6a8;
+  box-shadow: 0 0 8px 3px rgba(255, 230, 120, 0.55);
+  animation: ll-drift linear infinite;
+  opacity: 0;
+}
+@keyframes ll-drift {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(18px, -60px);
+    opacity: 0.4;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-10px, -130px);
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- board */
+
+.ll-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ll-firefly {
+  animation: ll-flicker 2.4s ease-in-out infinite;
+}
+@keyframes ll-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.55;
+  }
+  60% {
+    opacity: 0.95;
+  }
+}
+.ll-firefly-caught {
+  animation: ll-caught 1.6s ease-in-out infinite;
+  animation-delay: 1.4s;
+}
+@keyframes ll-caught {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+}
+.ll-golden {
+  animation: ll-spin-glow 3s ease-in-out infinite;
+}
+@keyframes ll-spin-glow {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(18deg) scale(1.12);
+  }
+}
+.ll-thorn-bad text {
+  animation: ll-shake 0.5s ease-in-out 3;
+}
+@keyframes ll-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-0.04px);
+  }
+  75% {
+    transform: translateX(0.04px);
+  }
+}
+.ll-cand {
+  animation: ll-pulse 1.1s ease-in-out infinite;
+}
+@keyframes ll-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 1;
+  }
+}
+.ll-head {
+  animation: ll-pulse 0.9s ease-in-out infinite;
+  filter: drop-shadow(0 0 0.15px #fff);
+}
+.ll-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ll-draw 1.2s cubic-bezier(0.6, 0.05, 0.3, 1) forwards;
+}
+@keyframes ll-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ll-lantern-fill {
+  opacity: 0;
+  animation: ll-light 1s ease-out 1.15s forwards;
+}
+@keyframes ll-light {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.ll-board-wrap.ll-lifted {
+  animation: ll-lift 4s ease-in-out 2.2s infinite;
+}
+@keyframes ll-lift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* ---------------------------------------------------------------- mini lanterns */
+
+.ll-mini {
+  filter: drop-shadow(0 0 6px var(--glow)) drop-shadow(0 0 16px color-mix(in srgb, var(--glow) 45%, transparent));
+  overflow: visible;
+}
+.ll-mini-golden {
+  filter: drop-shadow(0 0 8px #ffd94a) drop-shadow(0 0 22px rgba(255, 200, 60, 0.6));
+}
+.ll-float {
+  animation: ll-float ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes ll-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+.ll-rise {
+  animation: ll-rise 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes ll-rise {
+  from {
+    transform: translateY(40px) scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- ui */
+
+.ll-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.ll-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  font-weight: 700;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.2s ease,
+    opacity 0.2s ease,
+    background 0.2s ease;
+  cursor: pointer;
+  user-select: none;
+}
+.ll-btn:active {
+  transform: scale(0.96);
+}
+.ll-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ll-btn-primary {
+  color: #2a1600;
+  background: linear-gradient(180deg, #ffe39a, var(--glow));
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.25) inset,
+    0 6px 24px -6px color-mix(in srgb, var(--glow) 80%, transparent);
+}
+.ll-btn-primary:not(:disabled):hover {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.35) inset,
+    0 8px 30px -4px color-mix(in srgb, var(--glow) 95%, transparent);
+}
+.ll-btn-ghost {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+}
+.ll-btn-ghost:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.ll-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ll-tab {
+  flex: 1;
+  padding: 0.5rem 0.25rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.ll-tab[aria-selected='true'] {
+  color: #2a1600;
+  background: var(--glow);
+}
+.ll-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ll-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fff3c4, var(--glow));
+  transition: width 0.18s ease;
+}
+.ll-meter.ll-meter-warn > span {
+  background: linear-gradient(90deg, #ffb3a1, #ff6b5a);
+}
+.ll-fade-in {
+  animation: ll-fade 0.5s ease both;
+}
+@keyframes ll-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ll-pop {
+  animation: ll-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes ll-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.ll-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.ll-shimmer {
+  background: linear-gradient(90deg, #fff3c4, var(--glow), #fff3c4);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ll-shimmer 3s linear infinite;
+}
+@keyframes ll-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.ll-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 50;
+  animation: ll-fade 0.3s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.001s !important;
+  }
+}

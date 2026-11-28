@@ -1,0 +1,324 @@
+import { useMemo, useState } from 'react';
+import { showLoginPrompt, showToast } from '@devvit/web/client';
+import {
+  RARITY_LABEL,
+  solveCompletions,
+  type Board as BoardT,
+  type Path,
+  type SolveResult,
+} from '../../shared/engine';
+import { THEMES } from '../../shared/themes';
+import type { LanternView, StateResponse } from '../../shared/api';
+import { Board } from '../components/Board';
+import { Lantern } from '../components/Lantern';
+import { RescueView } from './RescueView';
+import { shareResult, submitPath } from '../lib/api';
+import { buzz, chime } from '../lib/sound';
+
+type Props = {
+  state: StateResponse;
+  board: BoardT;
+  onState: (s: StateResponse) => void;
+  onFestival: () => void;
+};
+
+export const PlayView = ({ state, board, onState, onFestival }: Props) => {
+  const { puzzle, me } = state;
+  const theme = THEMES[puzzle.theme];
+  const [path, setPathState] = useState<Path>([puzzle.a]);
+  const [peek, setPeek] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [revealKey, setRevealKey] = useState<number>(0);
+  const [matchedNow, setMatchedNow] = useState<number | null>(null);
+  const [selected, setSelected] = useState<LanternView | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [rescuing, setRescuing] = useState(false);
+
+  const setPath = (next: Path | ((p: Path) => Path)) => {
+    setPathState(next);
+    setPeek(false);
+    setError(null);
+  };
+
+  const finished = path[path.length - 1] === puzzle.b;
+  const used = path.length - 1;
+
+  // Live analysis: how many partner shapes could complete this half?
+  // The solver is bounded (typically a few milliseconds), so it runs inline.
+  const analysis = useMemo<SolveResult | null>(
+    () => (finished && !me.submitted ? solveCompletions(board, path, { cap: 999, nodeLimit: 1_200_000 }) : null),
+    [finished, path, board, me.submitted]
+  );
+
+  const impossible = !!analysis && analysis.exhaustive && analysis.count === 0;
+
+  // After locking in, reveal how many partner shapes the half actually had.
+  const mine = useMemo<SolveResult | null>(
+    () => (me.submitted && me.path ? solveCompletions(board, me.path, { cap: 999, nodeLimit: 1_200_000 }) : null),
+    [me.submitted, me.path, board]
+  );
+
+  const submit = async () => {
+    if (!state.username) {
+      showLoginPrompt();
+      return;
+    }
+    if (impossible) {
+      buzz();
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await submitPath(path);
+      setMatchedNow(res.matchedNow);
+      setRevealKey(Date.now());
+      onState(res.state);
+      const golden = res.state.me.featured?.golden ?? false;
+      setTimeout(() => chime(golden), 1150);
+    } catch (e) {
+      buzz();
+      setError(e instanceof Error ? e.message : 'Something went wrong.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const share = async () => {
+    setSharing(true);
+    try {
+      const r = await shareResult();
+      showToast(r.message);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not share.');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  // ------------------------------------------------------------ after submitting
+
+  if (me.submitted && me.path && rescuing) {
+    return <RescueView state={state} board={board} onState={onState} onBack={() => setRescuing(false)} />;
+  }
+
+  if (me.submitted && me.path) {
+    const shown = selected ?? me.featured;
+    const keeper = shown?.b.keeper;
+    const others = me.lanterns.filter((l) => l.id !== me.featured?.id);
+    const possible = mine?.count ?? 0;
+    return (
+      <div className="flex flex-col gap-3">
+        {me.newSince > 0 && (
+          <div className="ll-card ll-pop px-4 py-2.5 text-center text-sm">
+            ✨ <b>{me.newSince}</b> new stranger{me.newSince === 1 ? '' : 's'} completed your lantern while you were away!
+          </div>
+        )}
+        <div className={`ll-board-wrap mx-auto w-full max-w-[420px] ${shown ? 'll-lifted' : ''}`}>
+          <Board
+            board={board}
+            path={shown?.a.path ?? me.path}
+            partner={shown?.b.path ?? null}
+            lit={!!shown}
+            golden={shown?.golden ?? false}
+            revealKey={`${revealKey}-${shown?.id ?? ''}`}
+          />
+        </div>
+
+        <div className="ll-card p-4 flex flex-col gap-3 ll-fade-in" style={{ animationDelay: revealKey ? '1.6s' : '0s' }}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-xs uppercase tracking-wider text-[var(--muted)]">
+                {shown?.golden ? '✨ Golden lantern' : 'Lantern lit'}
+              </div>
+              <div className="ll-title text-lg font-bold leading-snug">
+                {keeper ? (
+                  <>Completed by {shown?.b.name}</>
+                ) : shown?.a.rescue ? (
+                  <>
+                    You rescued <span className="text-[var(--glow)]">u/{shown.b.name}</span>
+                  </>
+                ) : shown?.b.rescue ? (
+                  <>
+                    Rescued by <span className="text-[var(--glow)]">u/{shown.b.name}</span>
+                  </>
+                ) : shown ? (
+                  <>
+                    Completed with <span className="text-[var(--glow)]">u/{shown.b.name}</span>
+                  </>
+                ) : (
+                  'Waiting for a stranger…'
+                )}
+              </div>
+              {keeper && (
+                <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">
+                  No stranger has drawn a matching half yet, so the Keeper lit it for now. Your half stays open:
+                  every Redditor who fits it adds to your count.
+                </p>
+              )}
+              {matchedNow !== null && matchedNow > 0 && (
+                <p className="text-xs text-[var(--glow)] mt-1">
+                  You connected with {matchedNow} stranger{matchedNow === 1 ? '' : 's'} instantly!
+                </p>
+              )}
+            </div>
+            <div className="text-right shrink-0">
+              <div className="text-3xl font-black leading-none">{me.compat}</div>
+              <div className="text-[0.68rem] text-[var(--muted)]">stranger{me.compat === 1 ? '' : 's'} fit</div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span className="ll-chip" style={{ color: 'var(--ink)' }}>
+              {me.rarity === 'rare' ? '💎' : me.rarity === 'master' ? '🌟' : me.rarity === 'bright' ? '🔆' : me.rarity === 'kindred' ? '🤝' : '🌙'}{' '}
+              {RARITY_LABEL[me.rarity]}
+            </span>
+            {me.streak > 0 && <span className="ll-chip">🔥 {me.streak} day streak</span>}
+          </div>
+          {mine && (
+            <p className="text-xs text-[var(--muted)]">
+              Your half had <b className="text-[var(--ink)]">{possible}{mine.exhaustive ? '' : '+'}</b> possible partner
+              shape{possible === 1 ? '' : 's'}:{' '}
+              {possible <= 3 ? 'a daring, rare half.' : possible <= 30 ? 'a balanced half.' : 'a very versatile half.'}
+            </p>
+          )}
+          <div className="flex gap-2">
+            <button className="ll-btn ll-btn-primary flex-1 py-2.5 text-sm" onClick={share} disabled={sharing}>
+              {sharing ? 'Sharing…' : '💬 Share to comments'}
+            </button>
+            <button className="ll-btn ll-btn-ghost flex-1 py-2.5 text-sm" onClick={onFestival}>
+              🎆 See the festival
+            </button>
+          </div>
+        </div>
+
+        <div className="ll-card p-4 flex items-center gap-3">
+          <div className="text-3xl shrink-0" aria-hidden="true">
+            🛟
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold text-sm">Rescue a lonely lantern</div>
+            <p className="text-xs text-[var(--muted)] leading-snug">
+              Some strangers’ halves have no partner yet. Draw the missing half for one of them.
+            </p>
+          </div>
+          <button
+            className="ll-btn ll-btn-primary px-4 py-2 text-sm shrink-0"
+            onClick={() => setRescuing(true)}
+            disabled={me.rescuesLeft === 0}
+          >
+            {me.rescuesLeft === 0 ? 'Done today' : `Rescue (${me.rescuesLeft})`}
+          </button>
+        </div>
+
+        {(others.length > 0 || selected) && (
+          <div className="ll-card p-3">
+            <div className="text-xs uppercase tracking-wider text-[var(--muted)] mb-2 px-1">
+              Your lanterns: tap to view
+            </div>
+            <div className="flex gap-3 overflow-x-auto pb-1 ll-scroll">
+              {[...(me.featured ? [me.featured] : []), ...others].map((l) => (
+                <button
+                  key={l.id}
+                  className={`flex flex-col items-center gap-1 shrink-0 rounded-xl px-2 py-1 ${
+                    (selected ?? me.featured)?.id === l.id ? 'bg-white/10' : ''
+                  }`}
+                  onClick={() => {
+                    setSelected(l);
+                    setRevealKey(Date.now());
+                  }}
+                >
+                  <Lantern cols={board.cols} a={l.a.path} b={l.b.path} golden={l.golden} seed={l.id} size={40} />
+                  <span className="text-[0.65rem] text-[var(--muted)] max-w-[72px] truncate">
+                    {l.b.keeper ? 'Keeper' : `${l.a.rescue || l.b.rescue ? '🛟 ' : ''}u/${l.b.name}`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ------------------------------------------------------------ drawing
+
+  const warn = used > puzzle.budget - 2;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="text-center text-sm text-[var(--muted)] px-2">
+        Drag a string from <b className="text-[var(--ink)]">A</b> to <b className="text-[var(--ink)]">B</b>. Trap every
+        firefly, keep the {theme.thornName}s {theme.thornEmoji} out, and leave room for a stranger’s half.
+      </div>
+      <div className="mx-auto w-full max-w-[420px]">
+        <Board
+          board={board}
+          path={path}
+          onPathChange={setPath}
+          ghost={peek ? analysis?.sample ?? null : null}
+        />
+      </div>
+
+      <div className="ll-card p-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-[var(--muted)] w-24 shrink-0">
+            String <b className="text-[var(--ink)]">{used}</b>/{puzzle.budget}
+          </div>
+          <div className={`ll-meter flex-1 ${warn ? 'll-meter-warn' : ''}`}>
+            <span style={{ width: `${(used / puzzle.budget) * 100}%` }} />
+          </div>
+        </div>
+
+        <div className="min-h-[2.6rem] text-sm text-center flex items-center justify-center" aria-live="polite">
+          {!finished ? (
+            <span className="text-[var(--muted)]">
+              {used === 0 ? 'Start at A. Tap or drag between the dots.' : 'Keep going until you reach B.'}
+            </span>
+          ) : impossible ? (
+            <span className="text-[#ffb3a1]">
+              No stranger could ever complete this half. Fireflies would escape or a {theme.thornName} would be trapped.
+            </span>
+          ) : analysis ? (
+            <span>
+              ✓ A stranger <i>could</i> complete this.{' '}
+              <span className="text-[var(--muted)]">How rare is it? You’ll find out when you lock it in.</span>
+              <button className="ml-2 underline text-[var(--muted)] text-xs" onClick={() => setPeek((v) => !v)}>
+                {peek ? 'hide hint' : 'show one partner'}
+              </button>
+            </span>
+          ) : null}
+        </div>
+
+        {error && <div className="text-sm text-center text-[#ffb3a1]">{error}</div>}
+
+        <div className="flex gap-2">
+          <button
+            className="ll-btn ll-btn-ghost px-4 py-2.5 text-sm"
+            onClick={() => setPath((p) => (p.length > 1 ? p.slice(0, -1) : p))}
+            disabled={path.length <= 1 || busy}
+            aria-label="Undo last move"
+          >
+            ↶ Undo
+          </button>
+          <button
+            className="ll-btn ll-btn-ghost px-4 py-2.5 text-sm"
+            onClick={() => setPath([puzzle.a])}
+            disabled={path.length <= 1 || busy}
+          >
+            Clear
+          </button>
+          <button
+            className="ll-btn ll-btn-primary flex-1 py-2.5 text-sm"
+            onClick={submit}
+            disabled={!finished || busy || impossible}
+          >
+            {busy ? 'Lighting…' : state.username ? 'Lock in my half 🏮' : 'Log in to light it'}
+          </button>
+        </div>
+      </div>
+      <p className="text-center text-xs text-[var(--muted)] px-4">
+        {theme.weekday}: <b className="text-[var(--ink)]">{theme.name}</b>. {theme.rule}. You get one half per puzzle.
+      </p>
+    </div>
+  );
+};
