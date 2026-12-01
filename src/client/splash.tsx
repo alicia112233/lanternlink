@@ -5,8 +5,10 @@ import { createRoot } from 'react-dom/client';
 import { context, requestExpandedMode } from '@devvit/web/client';
 import { buildBoard, generatePuzzle, RARITY_LABEL } from '../shared/engine';
 import { THEMES, todayNumber } from '../shared/themes';
+import { visibleLantern } from '../shared/lantern';
 import type { StateResponse } from '../shared/api';
 import { Board } from './components/Board';
+import { BoardLegend } from './components/BoardLegend';
 import { Lantern } from './components/Lantern';
 import { Sky } from './components/Sky';
 import { fetchState } from './lib/api';
@@ -18,10 +20,10 @@ const postDay = (): number => {
 
 export const Splash = () => {
   const day = postDay();
-  const puzzle = useMemo(() => generatePuzzle(day), [day]);
+  const [state, setState] = useState<StateResponse | null>(null);
+  const puzzle = useMemo(() => state?.puzzle ?? generatePuzzle(day), [state?.puzzle, day]);
   const board = useMemo(() => buildBoard(puzzle), [puzzle]);
   const theme = THEMES[puzzle.theme];
-  const [state, setState] = useState<StateResponse | null>(null);
 
   useEffect(() => {
     fetchState()
@@ -37,8 +39,8 @@ export const Splash = () => {
   }, []);
 
   const me = state?.me;
-  const featured = me?.featured ?? null;
-  const floaters = (state?.festival ?? []).slice(0, 6);
+  const featured = visibleLantern(board, me?.featured ?? null);
+  const floaters = (state?.festival ?? []).filter((lantern) => visibleLantern(board, lantern)).slice(0, 6);
   const isToday = day === todayNumber();
 
   const style = {
@@ -89,7 +91,7 @@ export const Splash = () => {
           <div className="h-full max-h-65 aspect-square max-w-full">
             <Board
               board={board}
-              path={me?.submitted && me.path ? me.path : [puzzle.a]}
+              path={featured?.a.path ?? (me?.submitted && me.path ? me.path : [puzzle.a])}
               partner={featured?.b.path ?? null}
               lit={!!featured}
               golden={featured?.golden ?? false}
@@ -98,11 +100,14 @@ export const Splash = () => {
           </div>
         </div>
 
+        <BoardLegend theme={theme} golden={puzzle.golden.length > 0} />
+
         <div className="text-center text-[0.8rem] text-(--muted) min-h-[1.2rem]">
           {me?.submitted ? (
             <span>
-              Your half fits <b className="text-(--ink)">{me.compat}</b> stranger{me.compat === 1 ? '' : 's'} ·{' '}
-              {RARITY_LABEL[me.rarity]}
+              {me.compat === 0 ? 'Half submitted · Waiting for a player to match' : (
+                <>{me.compat} player match{me.compat === 1 ? '' : 'es'} · {RARITY_LABEL[me.rarity]}</>
+              )}
               {me.newSince > 0 && <b className="text-(--glow)"> · +{me.newSince} new!</b>}
             </span>
           ) : state ? (
@@ -119,7 +124,7 @@ export const Splash = () => {
           className="ll-btn ll-btn-primary w-full py-3 text-base"
           onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
         >
-          {me?.submitted ? 'See your lantern & the festival' : 'Light a lantern ✨'}
+          {me?.submitted ? 'View my half & matches' : 'Draw my half ✨'}
         </button>
       </div>
     </div>

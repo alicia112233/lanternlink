@@ -13,19 +13,17 @@ You don't win by beating anyone. You win by drawing something a stranger can com
 
 ## How to play
 
-1. Open today's LanternLink post and tap **Light a lantern**.
+1. Open today's LanternLink post and tap **Draw my half**. The legend shows what belongs inside (glowing fireflies) and outside (the day's hazards, including wasps 🐝 on Saturdays).
 2. Drag a string from **A** to **B** along the dotted grid. You have a limited number of moves (the string meter shows how many are left). Drag back over your string to undo, or use **Undo** / **Clear**.
 3. When you reach B, the game checks whether any stranger could ever complete your half:
    - **✓ Completable**: you can lock it in. How *rare* it is stays secret until you do.
-   - **✗ Impossible**: a firefly would always escape or a thorn would always be trapped, so you can't lock it in. Try another shape. (Tap **show one partner** for a hint.)
-4. Tap **Lock in my half**. You get one half per puzzle. The game then reveals how many possible partner shapes your half had:
-   - **Many** = a versatile half that lots of strangers will fit.
-   - **Very few** = a daring half. If exactly one stranger ends up fitting it, you earn a 💎 **Rare Connection**.
+   - **✗ Impossible**: a firefly would always escape or a hazard would always be trapped, so you can't submit it. Try another shape.
+4. Tap **Submit my half**. You get one half per puzzle. The game then reports how many possible matching shapes your half has. This is a puzzle analysis, not a count of players. There is no partner-path hint while drawing.
 5. The game matches your half against every half already submitted:
    - Two halves fit if they only touch at the anchors and, together, enclose **all fireflies** and **no thorns**.
    - If someone already fits, your lanterns light up with them right away.
-   - If nobody fits yet, **the Lantern Keeper** (the game's guide) completes it so you still see your lantern. Your half stays open, and every future player who fits it adds to your count. Next time you open the post you'll see "+N new strangers completed your lantern".
-6. **Rescue a lonely lantern** (up to 3 per day). After locking in, tap **Rescue**. The game shows a real stranger's half that nobody has matched yet, fixed on the board in blue. Draw the missing half from A to B without crossing their string. It only glows when every firefly is inside and every thorn is outside. Send it up, and that stranger will see "+1 new stranger completed your lantern" next time they visit. **Skip** shows a different stranger.
+   - If nobody fits yet, only your submitted half is shown with a waiting message. Both halves reveal after a real player match. Use **Check for new matches & rescues** to refresh, or return later.
+6. **Help an unmatched player** (up to 3 rescues per puzzle). The game separately shows how many players you can help and your remaining allowance. **Rescue a player** is disabled when none are available. Rescue mode shows an unmatched stranger's half in blue. Draw the missing half from A to B without crossing their line. It only glows when every firefly is inside and every hazard is outside. **Complete their lantern** submits the rescue. **Skip** costs nothing; skipped players can be revisited.
 7. Tap **Share to comments** to post a text picture of your half and your result in the comments, then visit the **Festival** tab to see every lantern lit today.
 
 ### Daily themes
@@ -68,7 +66,7 @@ Older puzzle posts stay playable. Playing them doesn't count toward streaks.
 - **Data and privacy.** For each puzzle the app stores your Reddit username, the half you drew, and your match counts, plus your streak and album. Everything expires automatically **30 days** after it was last updated. Nothing leaves Reddit: the app makes no external network requests.
 - **Comments.** "Share to comments" posts only when you tap it. It posts on your behalf where Reddit allows it, otherwise from the app account with your username in the text. Daily recaps are posted by the app account.
 - **Logged-out visitors** can look at the puzzle and the festival. Locking in a half requires logging in.
-- **The Lantern Keeper** is part of the game, not a real player. Keeper lanterns are labelled and never count toward "stranger" statistics.
+- **Waiting for a match.** The game no longer generates a Keeper partner. Older Keeper paths are hidden from puzzle and album displays; previously recorded historical totals are retained.
 
 ## For developers
 
@@ -90,6 +88,7 @@ npm install
 npm run login          # once
 npm run dev            # playtest on your dev subreddit
 npm run preview:local  # offline preview at http://localhost:5174/splash.html?u=alice
+npm run test:integration # regression checks using in-memory Redis
 npm run deploy         # type-check, lint, upload a private version (no review)
 npm run publish:after-hackathon   # submit for Reddit app review; only after the hackathon ends
 node tools/make-icon.mjs   # regenerate assets/icon.png

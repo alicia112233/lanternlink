@@ -10,6 +10,7 @@ import {
 import { THEMES } from '../../shared/themes';
 import type { RescueTarget, StateResponse } from '../../shared/api';
 import { Board } from '../components/Board';
+import { BoardLegend } from '../components/BoardLegend';
 import { fetchRescueTarget, sendRescue } from '../lib/api';
 import { buzz, chime } from '../lib/sound';
 
@@ -31,6 +32,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
   const theme = THEMES[puzzle.theme];
   const [target, setTarget] = useState<RescueTarget | null>(null);
   const [left, setLeft] = useState(state.me.rescuesLeft);
+  const [available, setAvailable] = useState(state.me.rescuesAvailable);
   const [loading, setLoading] = useState(true);
   const [skipped, setSkipped] = useState<string[]>([]);
   const [path, setPath] = useState<Path>([puzzle.a]);
@@ -47,6 +49,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
         if (!alive) return;
         setTarget(r.target);
         setLeft(r.left);
+        setAvailable(r.available);
         setPath([puzzle.a]);
         setError(null);
         setRevealKey(Date.now());
@@ -54,6 +57,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
       })
       .catch((e: unknown) => {
         if (!alive) return;
+        setTarget(null);
         setError(e instanceof Error ? e.message : 'Could not find a lonely lantern.');
         setLoading(false);
       });
@@ -83,6 +87,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
   const next = () => {
     setDone(null);
     setLoading(true);
+    setSkipped([]);
     setNonce((n) => n + 1);
   };
 
@@ -100,6 +105,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
       const r = await sendRescue(target.id, path);
       onState(r.state);
       setLeft(r.state.me.rescuesLeft);
+      setAvailable(r.state.me.rescuesAvailable);
       setDone({ name: r.targetName, golden: r.golden });
       setTimeout(() => chime(r.golden), 200);
     } catch (e) {
@@ -124,12 +130,23 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
   if (!target) {
     return (
       <div className="ll-card p-6 mt-6 flex flex-col items-center gap-3 text-center ll-fade-in">
-        <div className="text-4xl">{left === 0 ? '🌙' : '🎉'}</div>
+        <div className="text-4xl">{error ? '🌫️' : '🌙'}</div>
+        <h2 className="ll-title text-lg font-bold">
+          {error ? 'Could not check for players' : left === 0 ? 'Rescue allowance used' : available > 0 && skipped.length > 0 ? 'You skipped the available players' : 'No rescues available right now'}
+        </h2>
         <p className="text-sm text-(--muted)">
-          {left === 0
-            ? 'You have rescued all the lanterns you can today. Thank you, lamplighter!'
-            : error ?? 'Every half has found a partner right now. Check back later as more Redditors play.'}
+          {error ?? (left === 0
+            ? 'Thank you for helping! You can rescue up to 3 players per puzzle.'
+            : available > 0 && skipped.length > 0
+              ? 'You can revisit the players you skipped. Skipping does not use your allowance.'
+              : 'There are no unmatched players you can help right now. More may join later.')}
         </p>
+        {left > 0 && <p className="text-xs text-(--muted)">Your allowance: {left} rescues remaining for this puzzle.</p>}
+        {left > 0 && (
+          <button className="ll-btn ll-btn-ghost px-5 py-2 text-sm" onClick={next}>
+            {available > 0 && skipped.length > 0 ? 'Revisit skipped players' : 'Check again'}
+          </button>
+        )}
         <button className="ll-btn ll-btn-primary px-5 py-2 text-sm" onClick={onBack}>
           Back to my lantern
         </button>
@@ -143,7 +160,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
         <button className="ll-btn ll-btn-ghost px-3 py-1.5 text-xs" onClick={onBack}>
           ← My lantern
         </button>
-        <span className="ll-chip">🛟 {left} rescue{left === 1 ? '' : 's'} left today</span>
+        <span className="ll-chip">🛟 Allowance: {left} remaining</span>
       </div>
 
       <div className="text-center px-2">
@@ -160,18 +177,18 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
         </div>
         {!done && (
           <p className="text-xs text-(--muted) mt-1">
-            {target.compat === 0
-              ? 'Nobody has matched this half yet. Their string is fixed in blue: draw yours from A to B to close the lantern.'
-              : `Their string is fixed in blue. ${target.compat} stranger${target.compat === 1 ? '' : 's'} already fit it. Can you?`}
+            Rescue mode shows their half in blue. Draw yours from A to B to enclose every firefly,
+            keep every {theme.thornName} outside, and meet their line only at A and B.
           </p>
         )}
       </div>
+      <BoardLegend theme={theme} golden={puzzle.golden.length > 0} />
 
       <div className={`ll-board-wrap mx-auto w-full max-w-105 ${done ? 'll-lifted' : ''}`}>
         <Board
           board={board}
           path={path}
-          {...(done ? {} : { onPathChange: (p: Path) => { setPath(p); setError(null); } })}
+          {...(done || busy ? {} : { onPathChange: (p: Path) => { setPath(p); setError(null); } })}
           partner={target.path}
           blocked={blocked}
           lit={!!check?.ok}
@@ -187,21 +204,22 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
             next time they visit.
           </p>
           <div className="flex gap-2">
-            {left > 0 && (
+            {left > 0 && available > 0 && (
               <button className="ll-btn ll-btn-primary flex-1 py-2.5 text-sm" onClick={next}>
-                Rescue another ({left} left)
+                Help another player
               </button>
             )}
             <button className="ll-btn ll-btn-ghost flex-1 py-2.5 text-sm" onClick={onBack}>
               Back to my lantern
             </button>
           </div>
+          {left > 0 && available === 0 && <p className="text-xs text-center text-(--muted)">No more players need your help right now. You still have {left} rescues remaining.</p>}
         </div>
       ) : (
         <div className="ll-card p-3 flex flex-col gap-2.5">
           <div className="flex items-center gap-3">
             <div className="text-xs text-(--muted) w-24 shrink-0">
-              String <b className="text-(--ink)">{used}</b>/{puzzle.budget}
+              Moves <b className="text-(--ink)">{used}</b>/{puzzle.budget}
             </div>
             <div className={`ll-meter flex-1 ${used > puzzle.budget - 2 ? 'll-meter-warn' : ''}`}>
               <span style={{ width: `${(used / puzzle.budget) * 100}%` }} />
@@ -211,7 +229,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
             {!finished ? (
               <span className="text-(--muted)">You can’t cross their string. Meet it only at A and B.</span>
             ) : check?.ok ? (
-              <span className="text-(--glow) font-semibold">It glows! Send it up for them.</span>
+              <span className="text-(--glow) font-semibold">Both halves fit! Submit to complete their lantern.</span>
             ) : check ? (
               <span className="text-[#ffb3a1]">
                 Not yet:{' '}
@@ -243,7 +261,7 @@ export const RescueView = ({ state, board, onState, onBack }: Props) => {
               onClick={submit}
               disabled={!check?.ok || busy}
             >
-              {busy ? 'Lighting…' : 'Light it for them 🛟'}
+              {busy ? 'Submitting…' : 'Complete their lantern 🛟'}
             </button>
           </div>
         </div>

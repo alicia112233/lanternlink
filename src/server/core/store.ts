@@ -15,6 +15,7 @@ import {
     type Puzzle,
 } from '../../shared/engine';
 import { themeForDay, todayNumber } from '../../shared/themes';
+import { visibleLantern } from '../../shared/lantern';
 import type {
     AlbumEntry,
     Half,
@@ -119,7 +120,7 @@ export const submitHalf = async (
     if (err) throw new GameError(err);
 
     const existing = await redis.hGet(K.subs(day), uid);
-    if (existing) throw new GameError('You already lit a lantern for this puzzle.', 409);
+    if (existing) throw new GameError('You already submitted your half for this puzzle.', 409);
 
     const solved = solveCompletions(board, path, { cap: 1, nodeLimit: 800_000 });
     if (solved.exhaustive && solved.count === 0) {
@@ -189,25 +190,8 @@ export const submitHalf = async (
 
     if (Object.keys(partnerUpgrades).length) await redis.hSet(K.subs(day), partnerUpgrades);
 
-    let lanterns = matched;
-    if (!best) {
-        // Nobody compatible yet: the Lantern Keeper completes it so the player
-        // always sees their lantern; it stays open for strangers.
-        const rng = mulberry32(hashString(`${uid}:${day}`));
-        const keeper = solveCompletions(board, path, { cap: 1, nodeLimit: 800_000, rng });
-        const kp = keeper.goldenSample ?? keeper.sample;
-        if (kp) {
-            const g = !!keeper.goldenSample;
-            const id = `${uid}|${KEEPER}`;
-            await redis.hSet(K.lanx(day), {
-                [id]: JSON.stringify({ a: uid, b: KEEPER, g, kp } satisfies LanRec),
-            });
-            await redis.zAdd(K.lan(day), { member: id, score: now });
-            best = { id, n: KEEPER_NAME, p: kp, g, k: true };
-            lanterns++;
-            if (g) golden++;
-        }
-    }
+    // An unmatched submission stays a half until another player completes it.
+    const lanterns = matched;
     if (best) {
         sub.f = best;
         // re-read in case a concurrent submitter already upgraded our featured lantern
@@ -324,7 +308,10 @@ const lanternViews = async (
             t: ids[i]!.score,
         });
     });
-    return out;
+    return out.flatMap((lantern) => {
+        const visible = visibleLantern(getPuzzle(day).board, lantern);
+        return visible ? [visible] : [];
+    });
 };
 
 export const getFestival = async (day: number, count = 30) => {
@@ -372,6 +359,7 @@ const emptyMe = (): MyState => ({
     totalLanterns: 0,
     album: [],
     rescuesLeft: RESCUES_PER_DAY,
+    rescuesAvailable: 0,
     rescuesTotal: 0,
 });
 
@@ -405,13 +393,14 @@ const getAlbum = async (uid: string): Promise<AlbumEntry[]> => {
             ]);
             const sub = parse<Sub>(raw);
             if (!sub) return null;
+            const featured = visibleLantern(getPuzzle(d).board, featuredView(sub));
             const e: AlbumEntry = {
                 day: d,
                 theme: themeForDay(d).id,
                 compat: compat ?? 0,
-                golden: sub.f?.g ?? false,
+                golden: featured?.golden ?? false,
                 path: sub.p,
-                partner: sub.f?.p ?? null,
+                partner: featured?.b.path ?? null,
                 puzzle: getPuzzle(d).puzzle,
             };
             return e;
@@ -449,9 +438,10 @@ export const getMe = async (day: number, uid: string | undefined): Promise<MySta
     me.newSince = Math.max(0, compat - seen);
     if (me.newSince > 0 || seenRaw === undefined || seenRaw === null)
         await redis.hSet(K.seen(day), { [uid]: String(compat) });
-    me.featured = featuredView(sub);
+    me.featured = visibleLantern(getPuzzle(day).board, featuredView(sub));
     const mine = await redis.zRange(K.mine(day, uid), 0, 15, { by: 'rank', reverse: true });
     me.lanterns = await lanternViews(day, mine, uid);
+    me.rescuesAvailable = me.rescuesLeft > 0 ? (await rescueCandidates(day, uid)).length : 0;
     return me;
 };
 
@@ -490,47 +480,54 @@ export const getSub = async (day: number, uid: string) =>
 
 const pairOf = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${x}`);
 
-/**
- * Pick a stranger's half for `uid` to complete: preferably one nobody has
- * matched yet, never one they are already lit with.
- */
+/** Shared eligibility for the availability count and target selection. */
+const rescueCandidates = async (day: number, uid: string): Promise<RescueTarget[]> => {
+    const candidates: RescueTarget[] = [];
+    const pageSize = 100;
+    for (let offset = 0; ; offset += pageSize) {
+        const page = await redis.zRange(K.compat(day), 0, 0, {
+            by: 'score', limit: { offset, count: pageSize },
+        });
+        const ids = page.map((p) => p.member).filter((id) => id !== uid);
+        if (ids.length) {
+            const [subs, existing] = await Promise.all([
+                redis.hMGet(K.subs(day), ids),
+                redis.hMGet(K.lanx(day), [
+                    ...ids.map((id) => pairOf(uid, id)),
+                    ...ids.map((id) => `${id}|${rescueId(uid)}`),
+                ]),
+            ]);
+            ids.forEach((id, i) => {
+                const sub = parse<Sub>(subs[i]);
+                if (!sub || existing[i] || existing[i + ids.length]) return;
+                if (validateHalf(getPuzzle(day).board, sub.p)) return;
+                candidates.push({ id, name: sub.u, path: sub.p, compat: 0, lonely: 0 });
+            });
+        }
+        if (page.length < pageSize) break;
+    }
+    return candidates.map((candidate) => ({ ...candidate, lonely: candidates.length }));
+};
+
+/** Pick an unmatched stranger, excluding the viewer and previous connections. */
 export const getRescueTarget = async (
     day: number,
     uid: string,
     skip: string[]
-): Promise<{ target: RescueTarget | null; left: number }> => {
+): Promise<{ target: RescueTarget | null; left: number; available: number }> => {
     const [mine, rescued] = await Promise.all([redis.hGet(K.subs(day), uid), redis.hGet(K.rescuer(day), uid)]);
-    if (!mine) throw new GameError('Light your own lantern first.');
+    if (!mine) throw new GameError('Submit your own half first.');
     const left = Math.max(0, RESCUES_PER_DAY - num(rescued));
-    if (left === 0) return { target: null, left };
-
-    const lonely = await redis.zRange(K.compat(day), 0, 0, { by: 'score', limit: { offset: 0, count: 60 } });
-    let pool = lonely;
-    if (pool.length < 10) {
-        const low = await redis.zRange(K.compat(day), 0, 59, { by: 'rank' });
-        const seen = new Set(pool.map((p) => p.member));
-        pool = [...pool, ...low.filter((l) => !seen.has(l.member))];
-    }
+    if (left === 0) return { target: null, left, available: 0 };
+    const pool = await rescueCandidates(day, uid);
     const skipSet = new Set(skip);
-    const ids = pool.map((p) => p.member).filter((id) => id !== uid && !skipSet.has(id));
-    if (!ids.length) return { target: null, left };
-    const existing = await redis.hMGet(K.lanx(day), [
-        ...ids.map((id) => pairOf(uid, id)),
-        ...ids.map((id) => `${id}|${rescueId(uid)}`),
-    ]);
-    const free = ids.filter((_, i) => !existing[i] && !existing[i + ids.length]);
-    if (!free.length) return { target: null, left };
+    const choices = pool.filter((p) => !skipSet.has(p.id));
     // spread rescuers out instead of everyone getting the same lonely lantern
     const rng = mulberry32(hashString(`${uid}:${Date.now()}`));
-    const lonelyFree = free.filter((id) => lonely.some((l) => l.member === id));
-    const choices = lonelyFree.length ? lonelyFree.slice(0, 12) : free.slice(0, 12);
-    const pick = choices[Math.floor(rng() * choices.length)]!;
-    const [raw, compat] = await Promise.all([redis.hGet(K.subs(day), pick), redis.zScore(K.compat(day), pick)]);
-    const sub = parse<Sub>(raw);
-    if (!sub) return { target: null, left };
     return {
-        target: { id: pick, name: sub.u, path: sub.p, compat: compat ?? 0, lonely: lonely.length },
+        target: choices[Math.floor(rng() * choices.length)] ?? null,
         left,
+        available: pool.length,
     };
 };
 
@@ -549,11 +546,13 @@ export const rescueHalf = async (
         redis.hGet(K.subs(day), targetId),
         redis.hGet(K.rescuer(day), uid),
     ]);
-    if (!mineRaw) throw new GameError('Light your own lantern first.');
+    if (!mineRaw) throw new GameError('Submit your own half first.');
     if (num(rescued) >= RESCUES_PER_DAY)
-        throw new GameError(`You've rescued ${RESCUES_PER_DAY} lanterns today. Come back tomorrow!`, 409);
+        throw new GameError(`You've rescued ${RESCUES_PER_DAY} lanterns for this puzzle. Try the next daily puzzle!`, 409);
     const target = parse<Sub>(targetRaw);
     if (!target) throw new GameError('That lantern drifted away. Try another one.');
+    if ((await redis.zScore(K.compat(day), targetId) ?? 0) > 0)
+        throw new GameError('This player has found a match. Choose another lantern to help.', 409);
     const err = validateHalf(board, path);
     if (err) throw new GameError(err);
     const m = pathMask(board, path);

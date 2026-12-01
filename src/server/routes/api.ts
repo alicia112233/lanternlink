@@ -72,8 +72,8 @@ api.get('/rescue', async (c) => {
     if (!uid) return c.json(fail('Log in to rescue lanterns.'), 401);
     const skip = (c.req.query('skip') ?? '').split(',').filter(Boolean).slice(0, 50);
     try {
-        const { target, left } = await getRescueTarget(currentDay(), uid, skip);
-        return c.json<RescueTargetResponse>({ type: 'rescue-target', target, left });
+        const result = await getRescueTarget(currentDay(), uid, skip);
+        return c.json<RescueTargetResponse>({ type: 'rescue-target', ...result });
     } catch (e) {
         if (e instanceof GameError) return c.json(fail(e.message), e.status);
         console.error('rescue target failed', e);

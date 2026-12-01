@@ -48,10 +48,10 @@ export const FestivalView = ({ state, onPlay }: { state: StateResponse; onPlay: 
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
             <div className="text-4xl">🌙</div>
             <p className="text-sm text-(--muted)">
-              The sky is still dark. Light the first lantern of the day and it will float up here for everyone to see.
+              No player pairs have completed a lantern yet. Submit your half or help a player waiting for a match.
             </p>
             <button className="ll-btn ll-btn-primary px-5 py-2 text-sm" onClick={onPlay}>
-              Light the first lantern
+              Go to the puzzle
             </button>
           </div>
         ) : (

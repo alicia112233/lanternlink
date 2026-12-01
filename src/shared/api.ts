@@ -43,6 +43,8 @@ export type MyState = {
     totalLanterns: number;
     album: AlbumEntry[];
     rescuesLeft: number;
+    /** Unmatched strangers this player can currently help; separate from their allowance. */
+    rescuesAvailable: number;
     rescuesTotal: number;
 };
 
@@ -92,7 +94,7 @@ export type RescueTarget = {
     lonely: number;
 };
 
-export type RescueTargetResponse = { type: 'rescue-target'; target: RescueTarget | null; left: number };
+export type RescueTargetResponse = { type: 'rescue-target'; target: RescueTarget | null; left: number; available: number };
 
 export type RescueRequest = { target: string; path: Path };
 

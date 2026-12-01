@@ -111,7 +111,7 @@ export const shareText = (day: number, username: string, path: Path, compat: num
                 ? 'Exactly **one** stranger completed it. A rare connection!'
                 : `**${compat} strangers** have completed it so far (${RARITY_LABEL[rarity]}).`;
     return (
-        `🏮 **u/${username} lit a lantern on LanternLink #${day} (${theme.name})**\n\n` +
+        `🏮 **u/${username} ${compat > 0 ? 'lit a lantern' : 'submitted a half'} on LanternLink #${day} (${theme.name})**\n\n` +
         `${who}\n\n` +
         `${asciiHalf(puzzle, path)}\n\n` +
         `^(* firefly · ${puzzle.golden.length ? '$ golden firefly · ' : ''}x ${theme.thornName} · # ${theme.stoneName} · A/B anchors)`

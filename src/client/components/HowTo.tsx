@@ -25,7 +25,7 @@ const HALF_BAD = [4, 0, 1, 2, 3, 7];
 const STEPS = [
   {
     title: 'Draw half a lantern',
-    body: 'Drag a glowing string from anchor A to anchor B. You only have a limited number of moves.',
+    body: 'Draw one side of a lantern from A to B along the dots. Each step uses one move. You do not need to close the shape yourself.',
     path: HALF_ME,
     partner: null as number[] | null,
     bad: false,
@@ -33,23 +33,23 @@ const STEPS = [
   },
   {
     title: 'A stranger draws the other half',
-    body: 'Somewhere on Reddit, someone draws their own string. If the two halves only touch at the anchors, they close into a lantern.',
+    body: 'Submit your half once. Other players draw without seeing it. Your half waits until a player matches; only then do you see both sides together. The two lines may meet only at A and B.',
     path: HALF_ME,
     partner: HALF_STRANGER,
     bad: false,
     lit: true,
   },
   {
-    title: 'Trap every firefly, keep thorns out',
-    body: 'A lantern only lights if every firefly ✦ is inside and every thorn is outside. This stranger’s half would trap the nettle, so it does not match.',
+    title: 'Fireflies inside, hazards outside',
+    body: 'Glowing dots are fireflies: enclose all of them. The themed hazards, such as nettles or wasps 🐝, must stay outside. This example traps a nettle, so the lantern cannot light.',
     path: HALF_ME,
     partner: HALF_BAD,
     bad: true,
     lit: false,
   },
   {
-    title: 'Versatile or rare?',
-    body: 'The more strangers your half fits, the brighter you shine. Fit exactly one for a Rare Connection. Then rescue lonely strangers by drawing the half they are missing.',
+    title: 'Rescue someone still waiting',
+    body: 'After submitting, you can help an unmatched player. In rescue mode you can see their blue half and draw the missing side. You get up to 3 rescues per puzzle; the game separately shows whether anyone needs help.',
     path: HALF_ME,
     partner: HALF_STRANGER,
     bad: false,

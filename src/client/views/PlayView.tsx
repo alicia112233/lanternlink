@@ -8,11 +8,13 @@ import {
   type SolveResult,
 } from '../../shared/engine';
 import { THEMES } from '../../shared/themes';
+import { visibleLantern } from '../../shared/lantern';
 import type { LanternView, StateResponse } from '../../shared/api';
 import { Board } from '../components/Board';
+import { BoardLegend } from '../components/BoardLegend';
 import { Lantern } from '../components/Lantern';
 import { RescueView } from './RescueView';
-import { shareResult, submitPath } from '../lib/api';
+import { fetchState, shareResult, submitPath } from '../lib/api';
 import { buzz, chime } from '../lib/sound';
 
 type Props = {
@@ -26,7 +28,6 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   const { puzzle, me } = state;
   const theme = THEMES[puzzle.theme];
   const [path, setPathState] = useState<Path>([puzzle.a]);
-  const [peek, setPeek] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [revealKey, setRevealKey] = useState<number>(0);
@@ -34,10 +35,10 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   const [selected, setSelected] = useState<LanternView | null>(null);
   const [sharing, setSharing] = useState(false);
   const [rescuing, setRescuing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const setPath = (next: Path | ((p: Path) => Path)) => {
     setPathState(next);
-    setPeek(false);
     setError(null);
   };
 
@@ -75,13 +76,25 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
       setMatchedNow(res.matchedNow);
       setRevealKey(Date.now());
       onState(res.state);
-      const golden = res.state.me.featured?.golden ?? false;
-      setTimeout(() => chime(golden), 1150);
+      const match = visibleLantern(board, res.state.me.featured);
+      if (match) setTimeout(() => chime(match.golden), 1150);
     } catch (e) {
       buzz();
       setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const refresh = async () => {
+    setRefreshing(true);
+    setError(null);
+    try {
+      onState(await fetchState());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not check for new players.');
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -100,13 +113,13 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   // ------------------------------------------------------------ after submitting
 
   if (me.submitted && me.path && rescuing) {
-    return <RescueView state={state} board={board} onState={onState} onBack={() => setRescuing(false)} />;
+    return <RescueView state={state} board={board} onState={onState} onBack={() => { setRescuing(false); void refresh(); }} />;
   }
 
   if (me.submitted && me.path) {
-    const shown = selected ?? me.featured;
-    const keeper = shown?.b.keeper;
-    const others = me.lanterns.filter((l) => l.id !== me.featured?.id);
+    const featured = visibleLantern(board, me.featured);
+    const shown = visibleLantern(board, selected) ?? featured;
+    const others = me.lanterns.filter((l) => l.id !== featured?.id && visibleLantern(board, l));
     const possible = mine?.count ?? 0;
     return (
       <div className="flex flex-col gap-3">
@@ -114,6 +127,11 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
           <div className="ll-card ll-pop px-4 py-2.5 text-center text-sm">
             ✨ <b>{me.newSince}</b> new stranger{me.newSince === 1 ? '' : 's'} completed your lantern while you were away!
           </div>
+        )}
+        {selected && (
+          <button className="ll-btn ll-btn-ghost self-start px-3 py-1.5 text-xs" onClick={() => setSelected(null)}>
+            ← Back to my submitted half
+          </button>
         )}
         <div className={`ll-board-wrap mx-auto w-full max-w-105 ${shown ? 'll-lifted' : ''}`}>
           <Board
@@ -126,16 +144,15 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
           />
         </div>
 
-        <div className="ll-card p-4 flex flex-col gap-3 ll-fade-in" style={{ animationDelay: revealKey ? '1.6s' : '0s' }}>
+        <BoardLegend theme={theme} golden={puzzle.golden.length > 0} />
+        <div className="ll-card p-4 flex flex-col gap-3 ll-fade-in" style={{ animationDelay: revealKey && shown ? '1.6s' : '0s' }}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs uppercase tracking-wider text-(--muted)">
-                {shown?.golden ? '✨ Golden lantern' : 'Lantern lit'}
+                {shown ? (shown.golden ? '✨ Golden lantern' : 'Lantern completed') : 'Half submitted'}
               </div>
               <div className="ll-title text-lg font-bold leading-snug">
-                {keeper ? (
-                  <>Completed by {shown?.b.name}</>
-                ) : shown?.a.rescue ? (
+                {shown?.a.rescue ? (
                   <>
                     You rescued <span className="text-(--glow)">u/{shown.b.name}</span>
                   </>
@@ -151,10 +168,10 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
                   'Waiting for a stranger…'
                 )}
               </div>
-              {keeper && (
+              {!shown && (
                 <p className="text-xs text-(--muted) mt-1 leading-relaxed">
-                  No stranger has drawn a matching half yet, so the Keeper lit it for now. Your half stays open:
-                  every Redditor who fits it adds to your count.
+                  Your half is saved. The other half stays hidden until a player matches you.
+                  Check for new matches below, or help someone waiting.
                 </p>
               )}
               {matchedNow !== null && matchedNow > 0 && (
@@ -165,7 +182,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
             </div>
             <div className="text-right shrink-0">
               <div className="text-3xl font-black leading-none">{me.compat}</div>
-              <div className="text-[0.68rem] text-(--muted)">stranger{me.compat === 1 ? '' : 's'} fit</div>
+              <div className="text-[0.68rem] text-(--muted)">match{me.compat === 1 ? '' : 'es'} for your half</div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -177,9 +194,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
           </div>
           {mine && (
             <p className="text-xs text-(--muted)">
-              Your half had <b className="text-(--ink)">{possible}{mine.exhaustive ? '' : '+'}</b> possible partner
-              shape{possible === 1 ? '' : 's'}:{' '}
-              {possible <= 3 ? 'a daring, rare half.' : possible <= 30 ? 'a balanced half.' : 'a very versatile half.'}
+              Puzzle analysis: <b className="text-(--ink)">{possible}{mine.exhaustive ? '' : '+'}</b> possible matching
+              shape{possible === 1 ? '' : 's'}. This counts shapes, not players.
             </p>
           )}
           <div className="flex gap-2">
@@ -192,23 +208,32 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
           </div>
         </div>
 
-        <div className="ll-card p-4 flex items-center gap-3">
+        <div className="ll-card p-4 flex flex-wrap items-center gap-3">
           <div className="text-3xl shrink-0" aria-hidden="true">
             🛟
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-sm">Rescue a lonely lantern</div>
+            <div className="font-bold text-sm">Help an unmatched player</div>
             <p className="text-xs text-(--muted) leading-snug">
-              Some strangers’ halves have no partner yet. Draw the missing half for one of them.
+              {me.rescuesLeft === 0 ? 'You have used your rescue allowance for this puzzle.' : me.rescuesAvailable > 0
+                ? `${me.rescuesAvailable} player${me.rescuesAvailable === 1 ? '' : 's'} you can help now.`
+                : 'No players need your help right now. Check again as more people play.'}
+            </p>
+            <p className="text-xs text-(--muted) mt-1">
+              Your allowance: {me.rescuesLeft} rescue{me.rescuesLeft === 1 ? '' : 's'} remaining for this puzzle.
             </p>
           </div>
           <button
             className="ll-btn ll-btn-primary px-4 py-2 text-sm shrink-0"
             onClick={() => setRescuing(true)}
-            disabled={me.rescuesLeft === 0}
+            disabled={me.rescuesLeft === 0 || me.rescuesAvailable === 0}
           >
-            {me.rescuesLeft === 0 ? 'Done today' : `Rescue (${me.rescuesLeft})`}
+            {me.rescuesLeft === 0 ? 'Limit reached' : me.rescuesAvailable === 0 ? 'None available' : 'Rescue a player'}
           </button>
+          <button className="ll-btn ll-btn-ghost w-full py-2 text-xs" onClick={refresh} disabled={refreshing}>
+            {refreshing ? 'Checking…' : 'Check for new matches & rescues'}
+          </button>
+          {error && <p className="w-full text-xs text-[#ffb3a1]" role="alert">{error}</p>}
         </div>
 
         {(others.length > 0 || selected) && (
@@ -217,11 +242,11 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
               Your lanterns: tap to view
             </div>
             <div className="flex gap-3 overflow-x-auto pb-1 ll-scroll">
-              {[...(me.featured ? [me.featured] : []), ...others].map((l) => (
+              {[...(featured ? [featured] : []), ...others].map((l) => (
                 <button
                   key={l.id}
                   className={`flex flex-col items-center gap-1 shrink-0 rounded-xl px-2 py-1 ${
-                    (selected ?? me.featured)?.id === l.id ? 'bg-white/10' : ''
+                    shown?.id === l.id ? 'bg-white/10' : ''
                   }`}
                   onClick={() => {
                     setSelected(l);
@@ -247,22 +272,23 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   return (
     <div className="flex flex-col gap-3">
       <div className="text-center text-sm text-(--muted) px-2">
-        Drag a string from <b className="text-(--ink)">A</b> to <b className="text-(--ink)">B</b>. Trap every
-        firefly, keep the {theme.thornName}s {theme.thornEmoji} out, and leave room for a stranger’s half.
+        Draw one side from <b className="text-(--ink)">A</b> to <b className="text-(--ink)">B</b>.
+        A stranger draws the other side independently. Together, the two lines must enclose every firefly
+        and keep every {theme.thornName} outside.
       </div>
       <div className="mx-auto w-full max-w-105">
         <Board
           board={board}
           path={path}
           onPathChange={setPath}
-          ghost={peek ? analysis?.sample ?? null : null}
         />
       </div>
+      <BoardLegend theme={theme} golden={puzzle.golden.length > 0} />
 
       <div className="ll-card p-3 flex flex-col gap-2.5">
         <div className="flex items-center gap-3">
           <div className="text-xs text-(--muted) w-24 shrink-0">
-            String <b className="text-(--ink)">{used}</b>/{puzzle.budget}
+            Moves <b className="text-(--ink)">{used}</b>/{puzzle.budget}
           </div>
           <div className={`ll-meter flex-1 ${warn ? 'll-meter-warn' : ''}`}>
             <span style={{ width: `${(used / puzzle.budget) * 100}%` }} />
@@ -278,15 +304,12 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
             <span className="text-[#ffb3a1]">
               No stranger could ever complete this half. Fireflies would escape or a {theme.thornName} would be trapped.
             </span>
-          ) : analysis ? (
+          ) : analysis && analysis.count > 0 ? (
             <span>
-              ✓ A stranger <i>could</i> complete this.{' '}
-              <span className="text-(--muted)">How rare is it? You’ll find out when you lock it in.</span>
-              <button className="ml-2 underline text-(--muted) text-xs" onClick={() => setPeek((v) => !v)}>
-                {peek ? 'hide hint' : 'show one partner'}
-              </button>
+              ✓ This half can be completed.{' '}
+              <span className="text-(--muted)">Submit it to look for a player match. The other side stays hidden.</span>
             </span>
-          ) : null}
+          ) : <span className="text-(--muted)">This shape needs a deeper check when you submit.</span>}
         </div>
 
         {error && <div className="text-sm text-center text-[#ffb3a1]">{error}</div>}
@@ -312,7 +335,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
             onClick={submit}
             disabled={!finished || busy || impossible}
           >
-            {busy ? 'Lighting…' : state.username ? 'Lock in my half 🏮' : 'Log in to light it'}
+            {busy ? 'Submitting…' : state.username ? 'Submit my half 🏮' : 'Log in to submit'}
           </button>
         </div>
       </div>
