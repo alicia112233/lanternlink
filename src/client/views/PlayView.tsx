@@ -3,6 +3,7 @@ import { showLoginPrompt, showToast } from '@devvit/web/client';
 import {
   RARITY_LABEL,
   solveCompletions,
+  validateHalf,
   type Board as BoardT,
   type Path,
   type SolveResult,
@@ -44,6 +45,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
 
   const finished = path[path.length - 1] === puzzle.b;
   const used = path.length - 1;
+  const savedPathInvalid = me.submitted && (!me.path || validateHalf(board, me.path) !== null);
 
   // Live analysis: how many partner shapes could complete this half?
   // The solver is bounded (typically a few milliseconds), so it runs inline.
@@ -56,8 +58,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
 
   // After locking in, reveal how many partner shapes the half actually had.
   const mine = useMemo<SolveResult | null>(
-    () => (me.submitted && me.path ? solveCompletions(board, me.path, { cap: 999, nodeLimit: 1_200_000 }) : null),
-    [me.submitted, me.path, board]
+    () => (me.submitted && me.path && !savedPathInvalid ? solveCompletions(board, me.path, { cap: 999, nodeLimit: 1_200_000 }) : null),
+    [me.submitted, me.path, board, savedPathInvalid]
   );
 
   const submit = async () => {
@@ -111,6 +113,26 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   };
 
   // ------------------------------------------------------------ after submitting
+
+  if (savedPathInvalid) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="ll-card p-4 text-center" role="alert">
+          <h2 className="ll-title text-lg font-bold">Saved half does not fit this board</h2>
+          <p className="text-sm text-(--muted) mt-2">
+            Each half must be a continuous line from A to B. We could not display your saved half
+            on this board, so it is hidden. Your saved data has been kept.
+          </p>
+          <button className="ll-btn ll-btn-primary px-4 py-2 mt-3 text-sm" onClick={refresh} disabled={refreshing}>
+            {refreshing ? 'Reloading…' : 'Reload puzzle'}
+          </button>
+          {error && <p className="text-sm text-[#ffb3a1] mt-2">{error}</p>}
+        </div>
+        <div className="mx-auto w-full max-w-105"><Board board={board} path={[puzzle.a]} /></div>
+        <BoardLegend theme={theme} golden={puzzle.golden.length > 0} />
+      </div>
+    );
+  }
 
   if (me.submitted && me.path && rescuing) {
     return <RescueView state={state} board={board} onState={onState} onBack={() => { setRescuing(false); void refresh(); }} />;
@@ -272,7 +294,7 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   return (
     <div className="flex flex-col gap-3">
       <div className="text-center text-sm text-(--muted) px-2">
-        Draw one side from <b className="text-(--ink)">A</b> to <b className="text-(--ink)">B</b>.
+        Draw one continuous line starting at <b className="text-(--ink)">A</b> and ending at <b className="text-(--ink)">B</b>.
         A stranger draws the other side independently. Together, the two lines must enclose every firefly
         and keep every {theme.thornName} outside.
       </div>

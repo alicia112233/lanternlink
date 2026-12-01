@@ -161,3 +161,30 @@ test('display rejects invalid pairings, wasps inside, and Keeper halves', () => 
   assert.equal(visibleLantern(board, { ...match, b: match.a }), null);
   assert.equal(visibleLantern(board, { ...match, b: { ...match.b, keeper: true } }), null);
 });
+
+test('an invalid saved half is hidden with a reload message and cannot be matched or rescued', async () => {
+  const day = 325;
+  const { a, b, board } = halves(day);
+  await submitHalf(day, 'stale-path', 'stale-path', a);
+  const sub = JSON.parse((await redis.hGet(KEYS.subs(day), 'stale-path'))!);
+  sub.p = a.slice(1); // Simulate a saved path whose start no longer agrees with this board.
+  await redis.hSet(KEYS.subs(day), { 'stale-path': JSON.stringify(sub) });
+  const state = await buildState(day, 'stale-path', 'stale-path');
+  const html = renderToStaticMarkup(createElement(PlayView, {
+    state, board, onState: () => {}, onFestival: () => {},
+  }));
+  assert.match(html, /Saved half does not fit this board/);
+  assert.match(html, /Reload puzzle/);
+  assert.doesNotMatch(html, /<polyline|Half submitted|Waiting for a stranger/);
+  assert.deepEqual(state.me.path, sub.p, 'do not overwrite the saved submission');
+  assert.equal(await submitHalf(day, 'valid-player', 'valid-player', b), 0);
+  assert.equal((await getRescueTarget(day, 'valid-player', [])).target, null);
+  await assert.rejects(rescueHalf(day, 'valid-player', 'valid-player', 'stale-path', b), /does not fit this board/);
+});
+
+test('submissions must start at A and reach B', async () => {
+  const day = 324;
+  const { a } = halves(day);
+  await assert.rejects(submitHalf(day, 'wrong-start', 'wrong-start', a.slice(1)), /start at the first anchor/);
+  await assert.rejects(submitHalf(day, 'unfinished', 'unfinished', a.slice(0, -1)), /end at the second anchor/);
+});

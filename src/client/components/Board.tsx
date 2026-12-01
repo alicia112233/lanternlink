@@ -8,6 +8,7 @@ import {
 } from '../../shared/engine';
 import { THEMES } from '../../shared/themes';
 import { haptic, pluck, unpluck } from '../lib/sound';
+import { CrackedIceMark } from './CrackedIceMark';
 
 const M = 0.6; // margin around the lattice, in cell units
 
@@ -231,19 +232,14 @@ export const Board = ({
         const x2 = X(v);
         const y2 = Y(v);
         const horiz = y1 === y2;
-        const d = horiz
-          ? `M${x1},${y1} L${x1 + 0.25},${y1 - 0.09} L${x1 + 0.45},${y1 + 0.08} L${x1 + 0.62},${y1 - 0.07} L${x1 + 0.8},${y1 + 0.06} L${x2},${y2}`
-          : `M${x1},${y1} L${x1 - 0.09},${y1 + 0.25} L${x1 + 0.08},${y1 + 0.45} L${x1 - 0.07},${y1 + 0.62} L${x1 + 0.06},${y1 + 0.8} L${x2},${y2}`;
         return (
-          <path
+          <g
             key={`c${u}-${v}`}
-            d={d}
-            fill="none"
-            stroke="#dff7ff"
-            strokeWidth={0.04}
-            strokeLinejoin="round"
-            opacity={0.85}
-          />
+            transform={`translate(${(x1 + x2) / 2},${(y1 + y2) / 2}) rotate(${horiz ? 0 : 90})`}
+          >
+            <title>Cracked ice: blocked connection. Draw around it; it can be inside the lantern.</title>
+            <CrackedIceMark />
+          </g>
         );
       })}
 
@@ -272,6 +268,7 @@ export const Board = ({
       {/* thorns */}
       {p.thorns.map((c) => (
         <g key={`t${c}`} className={inside?.has(c) ? 'll-thorn-bad' : ''}>
+          <title>{theme.thornName}: keep outside the completed lantern.</title>
           <circle cx={CX(c)} cy={CY(c)} r={0.3} fill="#ff4d6d" opacity={0.12} />
           <text
             x={CX(c)}

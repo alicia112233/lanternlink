@@ -3,7 +3,7 @@ import './index.css';
 import { StrictMode, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { context, requestExpandedMode } from '@devvit/web/client';
-import { buildBoard, generatePuzzle, RARITY_LABEL } from '../shared/engine';
+import { buildBoard, generatePuzzle, RARITY_LABEL, validateHalf } from '../shared/engine';
 import { THEMES, todayNumber } from '../shared/themes';
 import { visibleLantern } from '../shared/lantern';
 import type { StateResponse } from '../shared/api';
@@ -39,6 +39,7 @@ export const Splash = () => {
   }, []);
 
   const me = state?.me;
+  const savedPathInvalid = me?.submitted && (!me.path || validateHalf(board, me.path) !== null);
   const featured = visibleLantern(board, me?.featured ?? null);
   const floaters = (state?.festival ?? []).filter((lantern) => visibleLantern(board, lantern)).slice(0, 6);
   const isToday = day === todayNumber();
@@ -91,7 +92,7 @@ export const Splash = () => {
           <div className="h-full max-h-65 aspect-square max-w-full">
             <Board
               board={board}
-              path={featured?.a.path ?? (me?.submitted && me.path ? me.path : [puzzle.a])}
+              path={featured?.a.path ?? (me?.submitted && me.path && !savedPathInvalid ? me.path : [puzzle.a])}
               partner={featured?.b.path ?? null}
               lit={!!featured}
               golden={featured?.golden ?? false}
@@ -103,7 +104,9 @@ export const Splash = () => {
         <BoardLegend theme={theme} golden={puzzle.golden.length > 0} />
 
         <div className="text-center text-[0.8rem] text-(--muted) min-h-[1.2rem]">
-          {me?.submitted ? (
+          {savedPathInvalid ? (
+            <span>Saved half does not fit this board · Open to reload</span>
+          ) : me?.submitted ? (
             <span>
               {me.compat === 0 ? 'Half submitted · Waiting for a player to match' : (
                 <>{me.compat} player match{me.compat === 1 ? '' : 'es'} · {RARITY_LABEL[me.rarity]}</>

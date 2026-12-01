@@ -122,7 +122,7 @@ export const App = () => {
               Lighting the lanterns…
             </div>
           ) : tab === 'play' ? (
-            <PlayView state={state} board={board} onState={setState} onFestival={() => setTab('festival')} />
+            <PlayView key={JSON.stringify(puzzle)} state={state} board={board} onState={setState} onFestival={() => setTab('festival')} />
           ) : tab === 'festival' ? (
             <FestivalView state={state} onPlay={() => setTab('play')} />
           ) : (

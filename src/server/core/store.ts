@@ -158,8 +158,8 @@ export const submitHalf = async (
     for (let i = 0; i < ids.length; i++) {
         const pid = ids[i]!;
         const other = parse<Sub>(recs[i]);
-        if (!other) continue;
-        const c = complete(board, path, m, other.p, { req: other.m, gold: other.g });
+        if (!other || validateHalf(board, other.p)) continue;
+        const c = complete(board, path, m, other.p, pathMask(board, other.p));
         if (!c.ok) continue;
         const pairId = uid < pid ? `${uid}|${pid}` : `${pid}|${uid}`;
         const fresh = await redis.hSetNX(
@@ -551,12 +551,14 @@ export const rescueHalf = async (
         throw new GameError(`You've rescued ${RESCUES_PER_DAY} lanterns for this puzzle. Try the next daily puzzle!`, 409);
     const target = parse<Sub>(targetRaw);
     if (!target) throw new GameError('That lantern drifted away. Try another one.');
+    if (validateHalf(board, target.p))
+        throw new GameError('That saved half does not fit this board. Choose another player.', 409);
     if ((await redis.zScore(K.compat(day), targetId) ?? 0) > 0)
         throw new GameError('This player has found a match. Choose another lantern to help.', 409);
     const err = validateHalf(board, path);
     if (err) throw new GameError(err);
     const m = pathMask(board, path);
-    const c = complete(board, path, m, target.p, { req: target.m, gold: target.g });
+    const c = complete(board, path, m, target.p, pathMask(board, target.p));
     if (!c.ok) {
         throw new GameError(
             c.reason === 'touch'
