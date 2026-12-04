@@ -41,6 +41,8 @@ const K = {
     mine: (d: number, uid: string) => `ll:d:${d}:mine:${uid}`,
     /** rescues performed per player per day */
     rescuer: (d: number) => `ll:d:${d}:rescuer`,
+    /** players who have shared their half to the comments (once per puzzle) */
+    shared: (d: number) => `ll:d:${d}:shared`,
     user: (uid: string) => `ll:u:${uid}`,
     album: (uid: string) => `ll:u:${uid}:album`,
     posts: 'll:posts',
@@ -136,7 +138,9 @@ export const submitHalf = async (
 
     // Write first, then read: two simultaneous submitters will both see each
     // other, and the hSetNX on the pair id below makes sure the pair counts once.
-    await redis.hSet(K.subs(day), { [uid]: JSON.stringify(sub) });
+    // hSetNX also makes one half per player atomic, even if a request is sent twice.
+    const first = await redis.hSetNX(K.subs(day), uid, JSON.stringify(sub));
+    if (!first) throw new GameError('You already submitted your half for this puzzle.', 409);
     await redis.zAdd(K.bucket(day, m.req), { member: uid, score: now });
     await redis.zIncrBy(K.compat(day), uid, 0);
     await redis.hIncrBy(K.stats(day), 'players', 1);
@@ -361,6 +365,7 @@ const emptyMe = (): MyState => ({
     rescuesLeft: RESCUES_PER_DAY,
     rescuesAvailable: 0,
     rescuesTotal: 0,
+    shared: false,
 });
 
 const featuredView = (sub: Sub): LanternView | null => {
@@ -411,14 +416,16 @@ const getAlbum = async (uid: string): Promise<AlbumEntry[]> => {
 
 export const getMe = async (day: number, uid: string | undefined): Promise<MyState> => {
     if (!uid) return emptyMe();
-    const [raw, compatScore, seenRaw, user, rescuedToday] = await Promise.all([
+    const [raw, compatScore, seenRaw, user, rescuedToday, sharedAt] = await Promise.all([
         redis.hGet(K.subs(day), uid),
         redis.zScore(K.compat(day), uid),
         redis.hGet(K.seen(day), uid),
         redis.hGetAll(K.user(uid)),
         redis.hGet(K.rescuer(day), uid),
+        redis.hGet(K.shared(day), uid),
     ]);
     const me = emptyMe();
+    me.shared = !!sharedAt;
     me.rescuesTotal = num(user.rescues);
     me.rescuesLeft = Math.max(0, RESCUES_PER_DAY - num(rescuedToday));
     me.streak = num(user.streak);
@@ -474,6 +481,21 @@ export const buildState = async (
 
 export const getSub = async (day: number, uid: string) =>
     parse<Sub>(await redis.hGet(K.subs(day), uid));
+
+// ------------------------------------------------------------------ share
+
+/** Reserve the player's one share for this puzzle. False if they already shared. */
+export const claimShare = async (day: number, uid: string): Promise<boolean> => {
+    const fresh = await redis.hSetNX(K.shared(day), uid, String(Date.now()));
+    if (!fresh) return false;
+    await redis.expire(K.shared(day), RETENTION_SECONDS);
+    return true;
+};
+
+/** Give the share back when the comment could not be posted, so the player can retry. */
+export const releaseShare = async (day: number, uid: string) => {
+    await redis.hDel(K.shared(day), [uid]);
+};
 
 // ------------------------------------------------------------------ rescue
 

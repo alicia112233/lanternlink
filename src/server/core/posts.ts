@@ -1,6 +1,6 @@
 import { context, reddit, redis } from '@devvit/web/server';
-import { RARITY_LABEL, mulberry32, randomHalf, rarityOf, type Path, type Puzzle } from '../../shared/engine';
-import { formatDay, themeForDay } from '../../shared/themes';
+import { RARITY_LABEL, edgeKey, mulberry32, randomHalf, rarityOf, type Path, type Puzzle } from '../../shared/engine';
+import { THEMES, formatDay, themeForDay, type ThemeId } from '../../shared/themes';
 import {
     KEYS,
     getLeaders,
@@ -56,48 +56,102 @@ export const ensureDailyPost = async (
     }
 };
 
-// ------------------------------------------------------------------ text art
+// ------------------------------------------------------------------ emoji art
 
-/** Small monospace picture of a half on the board, for comments. */
-export const asciiHalf = (puzzle: Puzzle, path: Path): string => {
+/** Emoji for each theme's blocking dot (the in-game board draws them as shapes). */
+const STONE_EMOJI: Record<ThemeId, string> = {
+    festival: '🏯',
+    garden: '🪨',
+    frozen: '⛄',
+    forest: '🌲',
+    underwater: '🪸',
+    shores: '🪨',
+    golden: '🪨',
+};
+
+const E = {
+    string: '🟧',
+    dot: '▫️',
+    empty: '⬛',
+    firefly: '🟡',
+    golden: '⭐',
+    crack: '🚫',
+    a: '🅰️',
+    b: '🅱️',
+};
+
+/**
+ * Picture of a half on the board, drawn with emoji so it reads like the game:
+ * dots on a dark sky, the player's string in orange, fireflies and hazards in the squares between.
+ * The grid is twice the board's resolution: even/even slots are dots, odd/odd slots are squares,
+ * and the slots in between are the connections a string can run along.
+ */
+export const emojiHalf = (puzzle: Puzzle, path: Path): string => {
     const { w, h } = puzzle;
     const cols = w + 1;
+    const V = cols * (h + 1);
+    const theme = THEMES[puzzle.theme];
     const onPath = new Set(path);
-    const edges = new Set<string>();
-    for (let i = 1; i < path.length; i++) {
-        const u = Math.min(path[i - 1]!, path[i]!);
-        const v = Math.max(path[i - 1]!, path[i]!);
-        edges.add(`${u}-${v}`);
-    }
+    const edges = new Set<number>();
+    for (let i = 1; i < path.length; i++) edges.add(edgeKey(V, path[i - 1]!, path[i]!));
+    const cracks = new Set(puzzle.cracks);
     const ff = new Set(puzzle.fireflies);
     const th = new Set(puzzle.thorns);
     const gold = new Set(puzzle.golden);
     const stones = new Set(puzzle.stones);
-    const lines: string[] = [];
+
+    const dot = (id: number) =>
+        id === puzzle.a
+            ? E.a
+            : id === puzzle.b
+                ? E.b
+                : stones.has(id)
+                    ? STONE_EMOJI[puzzle.theme]
+                    : onPath.has(id)
+                        ? E.string
+                        : E.dot;
+    const link = (u: number, v: number) => {
+        const k = edgeKey(V, u, v);
+        return edges.has(k) ? E.string : cracks.has(k) ? E.crack : E.empty;
+    };
+    const square = (c: number) =>
+        ff.has(c) ? E.firefly : gold.has(c) ? E.golden : th.has(c) ? theme.thornEmoji : E.empty;
+
+    const rows: string[] = [];
     for (let y = 0; y <= h; y++) {
         let row = '';
         for (let x = 0; x <= w; x++) {
             const id = y * cols + x;
-            const vch =
-                id === puzzle.a ? 'A' : id === puzzle.b ? 'B' : stones.has(id) ? '#' : onPath.has(id) ? 'o' : '.';
-            row += vch;
-            if (x < w) row += edges.has(`${id}-${id + 1}`) ? '---' : '   ';
+            row += dot(id);
+            if (x < w) row += link(id, id + 1);
         }
-        lines.push(row);
+        rows.push(row);
         if (y < h) {
             let mid = '';
             for (let x = 0; x <= w; x++) {
                 const id = y * cols + x;
-                mid += edges.has(`${id}-${id + cols}`) ? '|' : ' ';
-                if (x < w) {
-                    const c = y * w + x;
-                    mid += ff.has(c) ? ' * ' : gold.has(c) ? ' $ ' : th.has(c) ? ' x ' : '   ';
-                }
+                mid += link(id, id + cols);
+                if (x < w) mid += square(y * w + x);
             }
-            lines.push(mid);
+            rows.push(mid);
         }
     }
-    return lines.map((l) => `    ${l}`).join('\n');
+    // two trailing spaces = a line break without a paragraph gap in Reddit markdown
+    return rows.join('  \n');
+};
+
+/** One-line key for the emoji picture, naming only what is on today's board. */
+const emojiLegend = (puzzle: Puzzle, username: string) => {
+    const theme = THEMES[puzzle.theme];
+    const parts = [
+        `${E.string} u/${username}'s string, ${E.a} to ${E.b}`,
+        `${E.firefly} firefly (goes inside)`,
+    ];
+    if (puzzle.golden.length) parts.push(`${E.golden} golden firefly (optional bonus)`);
+    if (puzzle.thorns.length) parts.push(`${theme.thornEmoji} ${theme.thornName} (stays outside)`);
+    if (puzzle.stones.length) parts.push(`${STONE_EMOJI[puzzle.theme]} ${theme.stoneName} (blocks the string)`);
+    if (puzzle.cracks.length) parts.push(`${E.crack} cracked ice (blocks that link)`);
+    return parts.join(' · ');
 };
 
 export const shareText = (day: number, username: string, path: Path, compat: number) => {
@@ -106,16 +160,18 @@ export const shareText = (day: number, username: string, path: Path, compat: num
     const rarity = rarityOf(compat);
     const who =
         compat === 0
-            ? 'No stranger has matched it yet. Can you complete it?'
+            ? 'No stranger has matched it yet. Could your half be the one that fits?'
             : compat === 1
                 ? 'Exactly **one** stranger completed it. A rare connection!'
                 : `**${compat} strangers** have completed it so far (${RARITY_LABEL[rarity]}).`;
-    return (
-        `🏮 **u/${username} ${compat > 0 ? 'lit a lantern' : 'submitted a half'} on LanternLink #${day} (${theme.name})**\n\n` +
-        `${who}\n\n` +
-        `${asciiHalf(puzzle, path)}\n\n` +
-        `^(* firefly · ${puzzle.golden.length ? '$ golden firefly · ' : ''}x ${theme.thornName} · # ${theme.stoneName} · A/B anchors)`
-    );
+    return [
+        `🏮 **u/${username} ${compat > 0 ? 'lit a lantern' : 'drew half a lantern'} on LanternLink #${day} (${theme.name})**`,
+        who,
+        emojiHalf(puzzle, path),
+        emojiLegend(puzzle, username),
+        `*How to match: open the post above and draw your own string from ${E.a} to ${E.b} on the other side. ` +
+            `If the two strings close into a lantern around every firefly without touching, you light it together.*`,
+    ].join('\n\n');
 };
 
 // ------------------------------------------------------------------ recap

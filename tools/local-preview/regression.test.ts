@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { redis } from './mock-server';
+import { comments, context, reddit, redis } from './mock-server';
+import { api } from '../../src/server/routes/api';
 import { buildState, getMe, getPuzzle, getRescueTarget, getStats, KEYS, rescueHalf, submitHalf } from '../../src/server/core/store';
 import { buildBoard, cellsInside, loopOf, mulberry32, randomHalf, solveCompletions, type Puzzle } from '../../src/shared/engine';
 import { visibleLantern } from '../../src/shared/lantern';
@@ -187,4 +188,64 @@ test('submissions must start at A and reach B', async () => {
   const { a } = halves(day);
   await assert.rejects(submitHalf(day, 'wrong-start', 'wrong-start', a.slice(1)), /start at the first anchor/);
   await assert.rejects(submitHalf(day, 'unfinished', 'unfinished', a.slice(0, -1)), /end at the second anchor/);
+});
+
+test('a player can only submit one half per puzzle, even if two requests race', async () => {
+  const day = 323;
+  const { a, b } = halves(day);
+  const results = await Promise.allSettled([
+    submitHalf(day, 'double', 'double', a),
+    submitHalf(day, 'double', 'double', b),
+  ]);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  await assert.rejects(submitHalf(day, 'double', 'double', a), /already submitted/);
+  assert.equal((await getStats(day)).players, 1);
+});
+
+test('a player can only share their half to the comments once per puzzle', async () => {
+  const day = 336; // Enchanted Forest
+  const { a } = halves(day);
+  await submitHalf(day, 'sharer', 'sharer', a);
+  context.userId = 'sharer';
+  context.postData = { day };
+  try {
+    const before = comments.length;
+    const share = () => api.request('/share', { method: 'POST' });
+    const [first, second] = await Promise.all([share(), share()]);
+    assert.deepEqual([first.status, second.status].sort(), [200, 409]);
+    assert.equal((await share()).status, 409);
+    assert.equal(comments.length, before + 1, 'exactly one comment is posted');
+    assert.equal((await getMe(day, 'sharer')).shared, true);
+    const text = comments.at(-1)!.text;
+    assert.match(text, /🅰️/);
+    assert.match(text, /🟧/);
+    assert.match(text, /old tree \(blocks the string\)/);
+    assert.doesNotMatch(text, /---|\|/, 'no ASCII line art');
+  } finally {
+    context.userId = undefined;
+    context.postData = undefined;
+  }
+});
+
+test('a failed comment gives the share back so the player can retry', async () => {
+  const day = 335; // Frozen Lake, which also draws cracked ice
+  const { a } = halves(day);
+  await submitHalf(day, 'retry', 'retry', a);
+  context.userId = 'retry';
+  context.postData = { day };
+  const original = reddit.submitComment;
+  try {
+    reddit.submitComment = async () => {
+      throw new Error('reddit is down');
+    };
+    assert.equal((await api.request('/share', { method: 'POST' })).status, 500);
+    assert.equal((await getMe(day, 'retry')).shared, false);
+    reddit.submitComment = original;
+    assert.equal((await api.request('/share', { method: 'POST' })).status, 200);
+    assert.match(comments.at(-1)!.text, /🚫 cracked ice/);
+  } finally {
+    reddit.submitComment = original;
+    context.userId = undefined;
+    context.postData = undefined;
+  }
 });

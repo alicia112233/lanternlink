@@ -11,7 +11,16 @@ import type {
     SubmitResponse,
 } from '../../shared/api';
 import { todayNumber } from '../../shared/themes';
-import { GameError, buildState, getRescueTarget, getSub, rescueHalf, submitHalf } from '../core/store';
+import {
+    GameError,
+    buildState,
+    claimShare,
+    getRescueTarget,
+    getSub,
+    releaseShare,
+    rescueHalf,
+    submitHalf,
+} from '../core/store';
 import { shareText } from '../core/posts';
 
 export const api = new Hono();
@@ -113,19 +122,23 @@ api.post('/share', async (c) => {
     const day = currentDay();
     const sub = await getSub(day, uid);
     if (!sub) return c.json(fail('Light your lantern first.'), 400);
-    const state = await buildState(day, uid, sub.u);
-    const text = shareText(day, sub.u, sub.p, state.me.compat);
+    // one comment per player per puzzle, claimed atomically so double taps can't post twice
+    if (!(await claimShare(day, uid))) {
+        return c.json(fail('You already shared your lantern for this puzzle.'), 409);
+    }
     try {
-        await reddit.submitComment({ id: postId, text, runAs: 'USER' });
+        const state = await buildState(day, uid, sub.u);
+        const text = shareText(day, sub.u, sub.p, state.me.compat);
+        try {
+            await reddit.submitComment({ id: postId, text, runAs: 'USER' });
+        } catch (e) {
+            console.error('share as user failed, falling back to app', e);
+            await reddit.submitComment({ id: postId, text });
+        }
         return c.json<ShareResponse>({ type: 'share', ok: true, message: 'Shared to the comments!' });
     } catch (e) {
-        console.error('share as user failed, falling back to app', e);
-        try {
-            await reddit.submitComment({ id: postId, text });
-            return c.json<ShareResponse>({ type: 'share', ok: true, message: 'Shared to the comments!' });
-        } catch (e2) {
-            console.error('share failed', e2);
-            return c.json(fail('Could not post your comment.'), 500);
-        }
+        console.error('share failed', e);
+        await releaseShare(day, uid).catch((e2) => console.error('release share failed', e2));
+        return c.json(fail('Could not post your comment.'), 500);
     }
 });

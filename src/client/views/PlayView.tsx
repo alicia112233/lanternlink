@@ -35,6 +35,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
   const [matchedNow, setMatchedNow] = useState<number | null>(null);
   const [selected, setSelected] = useState<LanternView | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [sharedNow, setSharedNow] = useState(false);
+  const shared = me.shared || sharedNow;
   const [rescuing, setRescuing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -104,9 +106,13 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
     setSharing(true);
     try {
       const r = await shareResult();
+      setSharedNow(true);
       showToast(r.message);
     } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not share.');
+      const message = e instanceof Error ? e.message : 'Could not share.';
+      // the server only allows one share per puzzle; keep the button in step with it
+      if (message.startsWith('You already shared')) setSharedNow(true);
+      showToast(message);
     } finally {
       setSharing(false);
     }
@@ -221,8 +227,8 @@ export const PlayView = ({ state, board, onState, onFestival }: Props) => {
             </p>
           )}
           <div className="flex gap-2">
-            <button className="ll-btn ll-btn-primary flex-1 py-2.5 text-sm" onClick={share} disabled={sharing}>
-              {sharing ? 'Sharing…' : '💬 Share to comments'}
+            <button className="ll-btn ll-btn-primary flex-1 py-2.5 text-sm" onClick={share} disabled={sharing || shared}>
+              {shared ? '✅ Shared to comments' : sharing ? 'Sharing…' : '💬 Share to comments'}
             </button>
             <button className="ll-btn ll-btn-ghost flex-1 py-2.5 text-sm" onClick={onFestival}>
               🎆 See the festival

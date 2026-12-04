@@ -46,6 +46,8 @@ export type MyState = {
     /** Unmatched strangers this player can currently help; separate from their allowance. */
     rescuesAvailable: number;
     rescuesTotal: number;
+    /** true once the player has posted their half to the comments for this puzzle */
+    shared: boolean;
 };
 
 export type Stats = {
